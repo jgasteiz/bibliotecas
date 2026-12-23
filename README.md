@@ -7,7 +7,7 @@ The app queries the Z39.50 server published by the [Servicio de Bibliotecas](htt
 ## Prerequisites
 
 - Node.js 24 or later, with npm. Amplify builds with that baseline.
-- For a deploy: AWS CLI v2 with `aws amplifygen3`, and a logged-in session (`aws login`). The app is `bibliotecas` in `eu-west-1`.
+- For a deploy: AWS CLI v2 with `aws amplifygen3`, and a logged-in session (`aws login`). The app is `bibliotecas-gasteiz` in `eu-west-1`, which gives `https://bibliotecas-gasteiz.amplify.app`.
 
 ## Run locally
 
