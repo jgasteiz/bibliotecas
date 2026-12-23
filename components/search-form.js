@@ -1,0 +1,32 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+
+export function SearchForm() {
+  const params = useSearchParams();
+  const query = params.get("q") ?? "";
+  const network = params.get("network") === "all" ? "all" : "vitoria";
+
+  return (
+    <form className="search" action="/search" key={`${query}:${network}`}>
+      <label htmlFor="q">Título, autor o ISBN</label>
+      <div className="search-row">
+        <input
+          id="q"
+          name="q"
+          defaultValue={query}
+          autoComplete="off"
+          placeholder="Obabakoak, Atxaga, 978-84-204-1533-8"
+          required
+          minLength={2}
+        />
+        <select id="network" name="network" aria-label="Dónde buscar" defaultValue={network}>
+          <option value="vitoria">Red municipal</option>
+          <option value="all">Toda Euskadi</option>
+        </select>
+        <button type="submit">Buscar</button>
+      </div>
+      <p className="source">La red municipal es la del Ayuntamiento. Toda Euskadi incluye el resto de centros.</p>
+    </form>
+  );
+}

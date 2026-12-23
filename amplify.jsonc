@@ -1,0 +1,14 @@
+{
+  // AWS Amplify Gen 3. The catalogue API runs as Next.js server routes;
+  // Amplify does not host a standalone Express process.
+  "name": "bibliotecas",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}
