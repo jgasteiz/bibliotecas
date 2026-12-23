@@ -1,26 +1,31 @@
 # Bibliotecas
 
-Check whether a book is on the shelf in Vitoria-Gasteiz, or anywhere in the Euskadi public-reading network.
+Find a book in the Vitoria-Gasteiz municipal libraries, or anywhere in the Euskadi public-reading network.
 
-The catalogue behind [katalogoak.euskadi.eus](https://www.katalogoak.euskadi.eus) is AbsysNet. It publishes no JSON API for availability. This app searches that public HTML catalogue, keeps the session cookie, and reads each copy’s status from the record page.
+The app queries the Z39.50 server published by the [Servicio de Bibliotecas](https://www.euskadi.eus/catalogo-en-linea-opac/web01-a2libzer/es/): `z39-katalogoak.euskadi.eus:2210`, database `ABNET_DB_CATA`. A record includes the branch and the call number. It does not say whether a copy is on loan. That status is only on the HTML catalogue, and that host resets connections from AWS Amplify.
+
+## Prerequisites
+
+- Node.js 24 or later, with npm. Amplify builds with that baseline.
+- For a deploy: AWS CLI v2 with `aws amplifygen3`, and a logged-in session (`aws login`). The app is `bibliotecas` in `eu-west-1`.
 
 ## Run locally
 
 ```bash
-npm install
-npm run dev
+make setup
+make dev
 ```
 
-Open [http://127.0.0.1:4321](http://127.0.0.1:4321).
+`make setup` installs the locked dependencies. `make dev` starts the app at [http://127.0.0.1:4321](http://127.0.0.1:4321).
 
 ## Routes
 
 - `/search?q=thorgal&network=vitoria` lists matches.
 - `/records/1620700?q=thorgal&network=vitoria` shows one record and its copies.
 
-`network=vitoria` limits the search to the Ayuntamiento’s municipal network (Abetxuko, Aldabe, Arana, Ariznabarra, Arriaga, Hegoalde, Ibaiondo, Iparralde, Lakua, El Pilar, Salburua, Zabalgana). `network=all` searches the whole Euskadi catalogue. A single-record hit goes straight to its record page. The old `/?q=` URL redirects to `/search`.
+`network=vitoria` keeps records with a holding in the Ayuntamiento’s municipal network. It reviews the first 40 hits. `network=all` shows the first 10 hits from the whole catalogue. A single-record hit goes straight to its record page. The old `/?q=` URL redirects to `/search`.
 
-The catalogue indexes many ISBNs only in hyphenated form, so a compact ISBN is tried in a few groupings before giving up.
+The server indexes many ISBNs only in the hyphenated form stored on the record, so a compact ISBN is tried in a few groupings before giving up.
 
 ## Covers
 
@@ -28,10 +33,18 @@ The catalogue indexes many ISBNs only in hyphenated form, so a compact ISBN is t
 
 ## Deploy
 
-AWS Amplify Gen 3 hosts the Next.js app and its server routes. It does not run a separate Express process, so the catalogue lookup and cover proxy live in `app/api`. `amplify.jsonc` builds with the Next.js adapter and writes `.amplify`.
+AWS Amplify Gen 3 hosts the Next.js app and its server routes. `amplify.jsonc` builds with the Next.js adapter and writes `.amplify`. The first deploy creates the app if it does not exist.
 
-With AWS CLI credentials and `aws amplifygen3` available:
+Preview:
 
 ```bash
-aws amplifygen3 deploy
+make deploy-preview
 ```
+
+Production:
+
+```bash
+make deploy-production
+```
+
+Preview is the default Amplify environment. Production is a separate environment, so a preview deploy does not change the public site.
