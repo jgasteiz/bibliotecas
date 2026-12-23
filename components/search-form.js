@@ -26,7 +26,7 @@ export function SearchForm() {
         </select>
         <button type="submit">Buscar</button>
       </div>
-      <p className="source">La red municipal es la del Ayuntamiento. Toda Euskadi incluye el resto de centros.</p>
+      <p className="source">La red municipal es la del Ayuntamiento. El catálogo no indica si el ejemplar está prestado.</p>
     </form>
   );
 }

@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "Bibliotecas · Vitoria-Gasteiz",
-  description: "Disponibilidad en vivo del catálogo de la Red de Lectura Pública de Euskadi.",
+  description: "Fondos de la Red de Lectura Pública de Euskadi.",
 };
 
 export default function RootLayout({ children }) {
@@ -16,7 +16,7 @@ export default function RootLayout({ children }) {
             <p className="eyebrow">Red de Lectura Pública de Euskadi</p>
             <h1>Bibliotecas de Vitoria-Gasteiz</h1>
           </div>
-          <p className="source">Disponibilidad en vivo del catálogo AbsysNet.</p>
+          <p className="source">Fondos del catálogo de la Red de Lectura Pública.</p>
         </header>
         <Suspense fallback={<p className="search">Cargando la búsqueda…</p>}>
           <SearchForm />

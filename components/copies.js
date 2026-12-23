@@ -21,6 +21,7 @@ export function RecordView({ record, network, backHref }) {
           <p className="meta"><a className="permalink" href={record.permalink} target="_blank" rel="noreferrer">Ficha en el catálogo</a></p>
         </div>
       </article>
+      <p className="source">El catálogo indica la sucursal y la signatura. No indica si el ejemplar está prestado.</p>
       {preferred && libraries.length && !libraries.some((library) => library.name === preferred) ? (
         <p className="empty">Ningún ejemplar en {preferred}.</p>
       ) : null}
@@ -41,13 +42,16 @@ export function ResultList({ page }) {
   const note = page.searchedAs && page.searchedAs !== page.query
     ? ` ISBN consultado como ${page.searchedAs}.`
     : "";
-  const shown = page.shown < page.total
+  const limited = page.scanned && page.scanned < page.total
+    ? ` Revisados los ${page.scanned} primeros de ${page.total}.`
+    : "";
+  const shown = page.shown < page.total && !limited
     ? `Mostrando ${page.shown} de ${page.total}`
-    : `${page.total} resultado${page.total === 1 ? "" : "s"}`;
+    : `${page.shown} resultado${page.shown === 1 ? "" : "s"}`;
 
   return (
     <>
-      <p className="count">{shown} en {page.network.label}.{note}</p>
+      <p className="count">{shown} en {page.network.label}.{note}{limited}</p>
       <div className="results">
         {page.results.map((hit) => <Hit key={hit.titn} hit={hit} query={page.query} network={page.network.id} />)}
       </div>
@@ -88,8 +92,7 @@ function LibraryCard({ library }) {
               <tr>
                 <th>Localización</th>
                 <th>Signatura</th>
-                <th>Soporte</th>
-                <th>Disponibilidad</th>
+                <th>Código</th>
               </tr>
             </thead>
             <tbody>
@@ -97,8 +100,7 @@ function LibraryCard({ library }) {
                 <tr key={copy.barcode || `${copy.callNumber}-${copy.status}`}>
                   <td data-label="Localización">{copy.location || "—"}</td>
                   <td data-label="Signatura">{copy.callNumber || "—"}</td>
-                  <td data-label="Soporte">{copy.format || "—"}</td>
-                  <td data-label="Disponibilidad"><span className={`status-pill ${copy.kind}`}>{copy.status}</span></td>
+                  <td data-label="Código">{copy.barcode || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -116,17 +118,9 @@ function rankLibrary(name, preferred) {
 }
 
 function countCopies(library) {
-  return library.branches.flatMap((branch) => branch.copies).reduce((counts, copy) => {
-    counts[copy.kind] = (counts[copy.kind] || 0) + 1;
-    counts.total += 1;
-    return counts;
-  }, { total: 0, available: 0, loaned: 0, pending: 0, unavailable: 0 });
+  return library.branches.reduce((total, branch) => total + branch.copies.length, 0);
 }
 
 function summary(counts) {
-  const parts = [`${counts.available} disponible${counts.available === 1 ? "" : "s"}`];
-  if (counts.loaned) parts.push(`${counts.loaned} prestado${counts.loaned === 1 ? "" : "s"}`);
-  if (counts.pending) parts.push(`${counts.pending} en proceso`);
-  if (counts.unavailable) parts.push(`${counts.unavailable} no disponible${counts.unavailable === 1 ? "" : "s"}`);
-  return `${counts.total} ejemplar${counts.total === 1 ? "" : "es"} · ${parts.join(" · ")}`;
+  return `${counts} ejemplar${counts === 1 ? "" : "es"} localizado${counts === 1 ? "" : "s"}`;
 }
