@@ -17,7 +17,7 @@ export function RecordView({ record, network, backHref }) {
         <Cover src={coverPath(record.cover)} title={record.title} />
         <div>
           <h2>{record.title}</h2>
-          <p className="meta">{[record.authors.join(", "), record.publisher, record.year, record.edition, record.isbn].filter(Boolean).join(" · ")}</p>
+          <p className="meta">{[record.authors.join(", "), record.series, record.publisher, record.year, record.edition, record.isbn].filter(Boolean).join(" · ")}</p>
           <p className="meta"><a className="permalink" href={record.permalink} target="_blank" rel="noreferrer">Ficha en el catálogo</a></p>
         </div>
       </article>
@@ -42,9 +42,11 @@ export function ResultList({ page }) {
   const note = page.searchedAs && page.searchedAs !== page.query
     ? ` ISBN consultado como ${page.searchedAs}.`
     : "";
-  const limited = page.scanned && page.scanned < page.total
-    ? ` Revisados los ${page.scanned} primeros de ${page.total}.`
-    : "";
+  const limited = page.scanNote
+    ? ` ${page.scanNote}`
+    : page.scanned && page.scanned < page.total
+      ? ` Revisados los ${page.scanned} primeros de ${page.total}.`
+      : "";
   const shown = page.shown < page.total && !limited
     ? `Mostrando ${page.shown} de ${page.total}`
     : `${page.shown} resultado${page.shown === 1 ? "" : "s"}`;
@@ -69,7 +71,7 @@ function Hit({ hit, query, network }) {
       <Cover src={coverPath(hit.cover)} title={hit.title} />
       <span>
         <h2>{hit.title}</h2>
-        <p className="meta">{[byline, hit.year, hit.isbn].filter(Boolean).join(" · ")}</p>
+        <p className="meta">{[byline, hit.series, hit.year, hit.isbn].filter(Boolean).join(" · ")}</p>
       </span>
       <span className="badge">Ver copias</span>
     </a>

@@ -9,7 +9,7 @@ export function SearchForm() {
 
   return (
     <form className="search" action="/search" key={`${query}:${network}`}>
-      <label htmlFor="q">Título, autor o ISBN</label>
+      <label htmlFor="q">Título, autor, serie o ISBN</label>
       <div className="search-row">
         <input
           id="q"
