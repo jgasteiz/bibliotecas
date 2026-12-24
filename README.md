@@ -26,6 +26,8 @@ make dev
 
 `network=vitoria` keeps records with a holding in the Ayuntamiento’s municipal network. A text search reads the title index and the keyword index, keeps municipal copies, and ranks a title match ahead of a series match. The website shows 10 hits per page. The first pages review the first 40 hits of each index; a later page reads further, up to 80. A series name can match when the catalog title is the Spanish volume title. `network=all` uses the same indexes. A single relevant hit on the first page goes straight to its record page. The old `/?q=` URL redirects to `/search`.
 
+`search_books` returns 40 hits per page. Pass `page` for the next page, or `limit` (up to 40) for a shorter page. `hasNext` says whether another page was found.
+
 The server indexes many ISBNs only in the hyphenated form stored on the record, so a compact ISBN is tried in a few groupings before giving up.
 
 ## Covers
