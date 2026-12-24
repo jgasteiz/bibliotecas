@@ -21,7 +21,7 @@ export default async function RecordPage({ params, searchParams }) {
     <RecordView
       record={record}
       network={network}
-      backHref={query ? searchHref(query, networkId) : ""}
+      backHref={query ? searchHref(query, networkId, queryParams.page) : ""}
     />
   );
 }

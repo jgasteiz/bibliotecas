@@ -1,5 +1,6 @@
 import { Cover } from "./cover";
 import { coverPath } from "../lib/catalogue.js";
+import { recordHref, searchHref } from "../lib/routes";
 
 export function RecordView({ record, network, backHref }) {
   const preferred = network?.library ?? "";
@@ -39,35 +40,60 @@ export function RecordView({ record, network, backHref }) {
 }
 
 export function ResultList({ page }) {
+  if (!page.results.length) {
+    return (
+      <>
+        <p className="empty">No hay más resultados para “{page.query}”.</p>
+        <Pager page={page} />
+      </>
+    );
+  }
   const note = page.searchedAs && page.searchedAs !== page.query
     ? ` ISBN consultado como ${page.searchedAs}.`
     : "";
-  const limited = page.scanNote
-    ? ` ${page.scanNote}`
-    : page.scanned && page.scanned < page.total
-      ? ` Revisados los ${page.scanned} primeros de ${page.total}.`
-      : "";
-  const shown = page.shown < page.total && !limited
-    ? `Mostrando ${page.shown} de ${page.total}`
+  const limited = page.scanNote ? ` ${page.scanNote}` : "";
+  const shown = page.from && page.total && !page.scanNote && page.shown < page.total
+    ? `Mostrando ${page.from}–${page.to} de ${page.total}`
     : `${page.shown} resultado${page.shown === 1 ? "" : "s"}`;
 
   return (
     <>
       <p className="count">{shown} en {page.network.label}.{note}{limited}</p>
       <div className="results">
-        {page.results.map((hit) => <Hit key={hit.titn} hit={hit} query={page.query} network={page.network.id} />)}
+        {page.results.map((hit) => (
+          <Hit key={hit.titn} hit={hit} query={page.query} network={page.network.id} page={page.page} />
+        ))}
       </div>
+      <Pager page={page} />
     </>
   );
 }
 
-function Hit({ hit, query, network }) {
+function Pager({ page }) {
+  if (!page.hasPrev && !page.hasNext) return null;
+  const pages = !page.scanNote && page.pageSize && page.total > page.pageSize
+    ? Math.ceil(page.total / page.pageSize)
+    : 0;
+  const label = pages > 1 ? `Página ${page.page} de ${pages}` : `Página ${page.page}`;
+  return (
+    <nav className="pager" aria-label="Páginas de resultados">
+      {page.hasPrev ? (
+        <a rel="prev" href={searchHref(page.query, page.network.id, page.page - 1)}>Anterior</a>
+      ) : <span />}
+      <span>{label}</span>
+      {page.hasNext ? (
+        <a rel="next" href={searchHref(page.query, page.network.id, page.page + 1)}>Siguiente</a>
+      ) : <span />}
+    </nav>
+  );
+}
+
+function Hit({ hit, query, network, page }) {
   const byline = hit.authors.length
     ? hit.authors.slice(0, 3).join(", ") + (hit.authors.length > 3 ? ` y ${hit.authors.length - 3} más` : "")
     : hit.subtitle;
-  const params = new URLSearchParams({ q: query, network });
   return (
-    <a className="hit" href={`/records/${hit.titn}?${params}`}>
+    <a className="hit" href={recordHref(hit.titn, query, network, page)}>
       <Cover src={coverPath(hit.cover)} title={hit.title} />
       <span>
         <h2>{hit.title}</h2>

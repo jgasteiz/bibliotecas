@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
+import { searchHref } from "../lib/routes";
 
 export default async function Home({ searchParams }) {
   const params = await searchParams;
   if (params.q) {
     const network = params.network === "all" ? "all" : "vitoria";
-    redirect(`/search?q=${encodeURIComponent(params.q)}&network=${network}`);
+    redirect(searchHref(String(params.q), network, params.page));
   }
   return (
     <p className="empty">
