@@ -22,6 +22,7 @@ make dev
 
 - `/search?q=thorgal&network=vitoria` lists matches.
 - `/records/1620700?q=thorgal&network=vitoria` shows one record and its copies.
+- `POST /mcp` is the catalogue MCP endpoint. `search_books` and `get_book` use the same lookup as the pages. Point a client at `https://bibliotecas-gasteiz.amplify.app/mcp`. A request to `/mcp/` redirects there.
 
 `network=vitoria` keeps records with a holding in the Ayuntamiento’s municipal network. A text search reads the first 40 title hits and the first 40 keyword hits, keeps municipal copies, and ranks a title match ahead of a series match. A series name can match when the catalog title is the Spanish volume title. `network=all` uses the same two indexes and shows the first 10 ranked hits from the whole catalogue. A single relevant hit goes straight to its record page. The old `/?q=` URL redirects to `/search`.
 
