@@ -14,18 +14,18 @@ export function AccountBar() {
 
   if (!ready) return <p className="account-bar muted">Cuenta</p>;
 
-  if (user) {
-    return (
-      <p className="account-bar">
-        <span>{user.name || user.email}</span>
-        <button className="ghost" type="button" onClick={signOut}>Salir</button>
-      </p>
-    );
-  }
-
   return (
-    <p className="account-bar">
-      <a className="ghost" href="/account">{configured ? "Entrar" : "Cuenta"}</a>
-    </p>
+    <nav className="account-bar" aria-label="Tu biblioteca">
+      <a className="ghost" href="/wishlist">Deseos</a>
+      <a className="ghost" href="/read">Leídos</a>
+      {user ? (
+        <>
+          <span>{user.name || user.email}</span>
+          <button className="ghost" type="button" onClick={signOut}>Salir</button>
+        </>
+      ) : (
+        <a className="ghost" href="/account">{configured ? "Entrar" : "Cuenta"}</a>
+      )}
+    </nav>
   );
 }

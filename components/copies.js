@@ -1,3 +1,4 @@
+import { BookActions } from "./book-actions";
 import { Cover } from "./cover";
 import { coverPath } from "../lib/catalogue.js";
 import { recordHref, searchHref } from "../lib/routes";
@@ -17,7 +18,10 @@ export function RecordView({ record, network, backHref }) {
       <article className="record">
         <Cover src={coverPath(record.cover)} title={record.title} />
         <div>
-          <h2>{record.title}</h2>
+          <div className="record-head">
+            <h2>{record.title}</h2>
+            <BookActions book={record} labeled />
+          </div>
           <p className="meta">{[record.authors.join(", "), record.series, record.publisher, record.year, record.edition, record.isbn].filter(Boolean).join(" · ")}</p>
           <p className="meta"><a className="permalink" href={record.permalink} target="_blank" rel="noreferrer">Ficha en el catálogo</a></p>
         </div>
@@ -93,14 +97,17 @@ function Hit({ hit, query, network, page }) {
     ? hit.authors.slice(0, 3).join(", ") + (hit.authors.length > 3 ? ` y ${hit.authors.length - 3} más` : "")
     : hit.subtitle;
   return (
-    <a className="hit" href={recordHref(hit.titn, query, network, page)}>
-      <Cover src={coverPath(hit.cover)} title={hit.title} />
-      <span>
-        <h2>{hit.title}</h2>
-        <p className="meta">{[byline, hit.series, hit.year, hit.isbn].filter(Boolean).join(" · ")}</p>
-      </span>
-      <span className="badge">Ver copias</span>
-    </a>
+    <article className="hit">
+      <a className="hit-main" href={recordHref(hit.titn, query, network, page)}>
+        <Cover src={coverPath(hit.cover)} title={hit.title} />
+        <span>
+          <h2>{hit.title}</h2>
+          <p className="meta">{[byline, hit.series, hit.year, hit.isbn].filter(Boolean).join(" · ")}</p>
+        </span>
+        <span className="badge">Ver copias</span>
+      </a>
+      <BookActions book={hit} />
+    </article>
   );
 }
 

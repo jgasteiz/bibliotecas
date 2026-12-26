@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Script from "next/script";
 import { AccountBar } from "../components/account-bar";
 import { AccountProvider } from "../components/account-session";
+import { MarksProvider } from "../components/marks";
 import { SearchForm } from "../components/search-form";
 import "./globals.css";
 
@@ -28,6 +29,7 @@ export default function RootLayout({ children }) {
           {`if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")`}
         </Script>
         <AccountProvider>
+        <MarksProvider>
         <header className="top">
           <div>
             <p className="eyebrow">Red de Lectura Pública de Euskadi</p>
@@ -42,6 +44,7 @@ export default function RootLayout({ children }) {
           <SearchForm />
         </Suspense>
         <main>{children}</main>
+        </MarksProvider>
         </AccountProvider>
       </body>
     </html>

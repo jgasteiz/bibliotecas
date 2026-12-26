@@ -22,6 +22,7 @@ make dev
 
 - `/search?q=thorgal&network=vitoria` lists matches. `page=2` asks for the next page.
 - `/records/1620700?q=thorgal&network=vitoria` shows one record and its copies.
+- `/wishlist` lists books marked to borrow next. `/read` lists books marked as read. Both belong to the signed-in account.
 - `POST /mcp` is the catalogue MCP endpoint. `search_books` and `get_book` use the same lookup as the pages. Point a client at `https://bibliotecas-gasteiz.amplify.app/mcp`. A request to `/mcp/` redirects there.
 
 `network=vitoria` keeps records with a holding in the Ayuntamiento’s municipal network. A text search reads the title index and the keyword index, keeps municipal copies, and ranks a title match ahead of a series match. The website shows 10 hits per page. The first pages review the first 40 hits of each index; a later page reads further, up to 80. A series name can match when the catalog title is the Spanish volume title. `network=all` uses the same indexes. A single relevant hit on the first page goes straight to its record page. The old `/?q=` URL redirects to `/search`.
@@ -38,7 +39,7 @@ The server indexes many ISBNs only in the hyphenated form stored on the record, 
 
 The Amplify backend is a PostgreSQL 17 database plus sign-in. On the Basic plan that database, auth, and hosting are included at USD $0 per month, within the plan allowances: 100 BCU-hours for each backend, up to 1 GB-month of storage for each branch, and up to 2 GB-months for the account. Basic pauses a backend after 7 days without use, and after the monthly BCU-hours are used up. Resume it with `aws amplifygen3 backend resume`.
 
-`/account` registers and signs in with email and password, in the app. Auth email from the local backend arrives in Mailpit; `aws amplifygen3 local status` prints its address. A deployment creates the database the first time. Preview and production keep separate databases and users.
+`/account` registers and signs in with email and password, in the app. A signed-in user can mark a book as read or for the wishlist from a search result or its record. Auth email from the local backend arrives in Mailpit; `aws amplifygen3 local status` prints its address. A deployment creates the database the first time. Preview and production keep separate databases and users.
 
 ## Deploy
 

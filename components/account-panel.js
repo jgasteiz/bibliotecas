@@ -29,6 +29,8 @@ function messageFor(error) {
 export function AccountPanel() {
   const params = useSearchParams();
   const token = params.get("token") ?? "";
+  const requested = params.get("next") ?? "";
+  const returnTo = requested.startsWith("/") && !requested.startsWith("//") ? requested : "";
   const { configured, user, ready, refresh } = useAccount();
   const [mode, setMode] = useState(token ? "reset" : "sign-in");
   const [error, setError] = useState("");
@@ -94,6 +96,7 @@ export function AccountPanel() {
         }
       }
       await refresh();
+      if (returnTo) location.assign(returnTo);
     } finally {
       setPending(false);
     }
@@ -118,7 +121,11 @@ export function AccountPanel() {
         <h2>Tu cuenta</h2>
         <p>{user.name}</p>
         <p className="meta">{user.email}</p>
-        <button className="ghost" type="button" onClick={signOut}>Salir</button>
+        <p className="account-switch">
+          <a className="ghost" href="/wishlist">Lista de deseos</a>
+          <a className="ghost" href="/read">Leídos</a>
+          <button className="ghost" type="button" onClick={signOut}>Salir</button>
+        </p>
       </section>
     );
   }
