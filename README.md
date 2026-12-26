@@ -16,7 +16,7 @@ make setup
 make dev
 ```
 
-`make setup` installs the locked dependencies. `make dev` starts the app at [http://127.0.0.1:4321](http://127.0.0.1:4321).
+`make setup` installs the locked dependencies. `make dev` starts the catalogue at [http://127.0.0.1:4321](http://127.0.0.1:4321), without the database. `make dev-backend` starts the local Postgres database, sign-in, and the app together. It needs Docker or Finch.
 
 ## Routes
 
@@ -33,6 +33,12 @@ The server indexes many ISBNs only in the hyphenated form stored on the record, 
 ## Covers
 
 `covers.absys.cloud` answers `403` unless the request comes from the catalogue. `/api/covers/<isbn>` fetches the image with that referrer, so the browser never calls the cover host directly.
+
+## Cuentas
+
+The Amplify backend is a PostgreSQL 17 database plus sign-in. On the Basic plan that database, auth, and hosting are included at USD $0 per month, within the plan allowances: 100 BCU-hours for each backend, up to 1 GB-month of storage for each branch, and up to 2 GB-months for the account. Basic pauses a backend after 7 days without use, and after the monthly BCU-hours are used up. Resume it with `aws amplifygen3 backend resume`.
+
+`/account` registers and signs in with email and password, in the app. Auth email from the local backend arrives in Mailpit; `aws amplifygen3 local status` prints its address. A deployment creates the database the first time. Preview and production keep separate databases and users.
 
 ## Deploy
 

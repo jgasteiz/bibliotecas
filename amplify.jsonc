@@ -1,6 +1,6 @@
 {
-  // AWS Amplify Gen 3. The catalogue API runs as Next.js server routes;
-  // Amplify does not host a standalone Express process.
+  // AWS Amplify Gen 3. The catalogue API runs as Next.js server routes.
+  // The backend is the Basic-plan Postgres database and email sign-in, included at USD $0.
   "name": "bibliotecas-gasteiz",
   "deploy": {
     "install": "npm ci",
@@ -10,5 +10,17 @@
   "env": {
     "preview": {},
     "production": {}
+  },
+  "backend": {
+    "auth": {
+      "appName": "Bibliotecas",
+      "emailAndPassword": {
+        "enabled": true
+      },
+      "trustedOrigins": [
+        "http://localhost:4321",
+        "http://127.0.0.1:4321"
+      ]
+    }
   }
 }

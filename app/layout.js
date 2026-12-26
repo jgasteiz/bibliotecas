@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import Script from "next/script";
+import { AccountBar } from "../components/account-bar";
+import { AccountProvider } from "../components/account-session";
 import { SearchForm } from "../components/search-form";
 import "./globals.css";
 
@@ -25,17 +27,22 @@ export default function RootLayout({ children }) {
         <Script id="installable-app" strategy="beforeInteractive">
           {`if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")`}
         </Script>
+        <AccountProvider>
         <header className="top">
           <div>
             <p className="eyebrow">Red de Lectura Pública de Euskadi</p>
-            <h1>Bibliotecas de Vitoria-Gasteiz</h1>
+            <h1><a href="/">Bibliotecas de Vitoria-Gasteiz</a></h1>
           </div>
-          <p className="source">Fondos del catálogo de la Red de Lectura Pública.</p>
+          <div className="top-side">
+            <AccountBar />
+            <p className="source">Fondos del catálogo de la Red de Lectura Pública.</p>
+          </div>
         </header>
         <Suspense fallback={<p className="search">Cargando la búsqueda…</p>}>
           <SearchForm />
         </Suspense>
         <main>{children}</main>
+        </AccountProvider>
       </body>
     </html>
   );
