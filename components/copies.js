@@ -4,7 +4,7 @@ import { coverPath } from "../lib/catalogue.js";
 import { recordHref, searchHref } from "../lib/routes";
 
 export function RecordView({ record, network, backHref }) {
-  const preferred = network?.library ?? "";
+  const preferred = network?.libraries ?? [];
   const libraries = [...record.copies].sort(
     (a, b) => rankLibrary(b.name, preferred) - rankLibrary(a.name, preferred),
   );
@@ -27,8 +27,8 @@ export function RecordView({ record, network, backHref }) {
         </div>
       </article>
       <p className="source">El catálogo indica la sucursal y la signatura. No indica si el ejemplar está prestado.</p>
-      {preferred && libraries.length && !libraries.some((library) => library.name === preferred) ? (
-        <p className="empty">Ningún ejemplar en {preferred}.</p>
+      {preferred.length && libraries.length && !libraries.some((library) => preferred.includes(library.name)) ? (
+        <p className="empty">Ningún ejemplar en {network.label}.</p>
       ) : null}
       {lead.length ? lead.map((library) => <LibraryCard key={library.code || library.name} library={library} />) : (
         <p className="empty">Este registro no tiene ejemplares localizados.</p>
@@ -147,7 +147,7 @@ function LibraryCard({ library }) {
 }
 
 function rankLibrary(name, preferred) {
-  if (preferred && name === preferred) return 3;
+  if (preferred.includes(name)) return 3;
   if (name.toLocaleLowerCase("es").includes("vitoria")) return 2;
   return 0;
 }

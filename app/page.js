@@ -9,7 +9,7 @@ export default async function Home({ searchParams }) {
   }
   return (
     <p className="empty">
-      Busca un título, un autor, una serie o un ISBN. La red municipal es la del Ayuntamiento de Vitoria-Gasteiz.
+      Busca un título, un autor, una serie o un ISBN. Vitoria-Gasteiz incluye la red municipal y la Diputación Foral de Álava.
     </p>
   );
 }

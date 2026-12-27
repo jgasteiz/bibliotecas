@@ -21,12 +21,12 @@ export function SearchForm() {
           minLength={2}
         />
         <select id="network" name="network" aria-label="Dónde buscar" defaultValue={network}>
-          <option value="vitoria">Red municipal</option>
+          <option value="vitoria">Vitoria-Gasteiz</option>
           <option value="all">Toda Euskadi</option>
         </select>
         <button type="submit">Buscar</button>
       </div>
-      <p className="source">La red municipal es la del Ayuntamiento. El catálogo no indica si el ejemplar está prestado.</p>
+      <p className="source">Vitoria-Gasteiz incluye la red municipal y la Diputación Foral de Álava. El catálogo no indica si el ejemplar está prestado.</p>
     </form>
   );
 }
