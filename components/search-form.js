@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 
-export function SearchForm() {
+export function SearchForm({ beta = false }) {
   const params = useSearchParams();
   const query = params.get("q") ?? "";
   const network = params.get("network") === "all" ? "all" : "vitoria";
@@ -26,7 +26,11 @@ export function SearchForm() {
         </select>
         <button type="submit">Buscar</button>
       </div>
-      <p className="source">Vitoria-Gasteiz incluye la red municipal y la Diputación Foral de Álava. El catálogo no indica si el ejemplar está prestado.</p>
+      <p className="source">
+        {beta
+          ? "Beta activo: esta búsqueda lee el catálogo local. No indica si el ejemplar está prestado."
+          : "Vitoria-Gasteiz incluye la red municipal y la Diputación Foral de Álava. El catálogo no indica si el ejemplar está prestado."}
+      </p>
     </form>
   );
 }

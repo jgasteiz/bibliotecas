@@ -18,7 +18,9 @@ make dev
 
 `make setup` installs the locked dependencies. `make dev` starts the catalogue at [http://127.0.0.1:4321](http://127.0.0.1:4321), without the database. `make dev-backend` starts the local Postgres database, sign-in, and the app together. It needs Docker or Finch.
 
-The local database can hold the daily Open Data Euskadi catalogue, a gzipped ISO 2709 file. `make import` streams that file into `catalogue_records` and replaces the table, so a second run matches the file, including titles that left the dump.
+The home page has a Beta switch. Off, search and records use Z39.50. On, they read `catalogue_records` in the local database. The choice is a cookie, so it stays on as you move between pages. Turn it off from the header.
+
+The local database can hold the daily Open Data Euskadi catalogue, a gzipped ISO 2709 file. `make import` streams that file into `catalogue_records` and replaces the table, so a second run matches the file, including titles that left the dump. Beta has nothing to show until that import has run.
 
 ```bash
 make import DUMP=path/to/absysnet_Aq.gz

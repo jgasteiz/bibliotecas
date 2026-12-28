@@ -26,7 +26,9 @@ export function RecordView({ record, network, backHref }) {
           <p className="meta"><a className="permalink" href={record.permalink} target="_blank" rel="noreferrer">Ficha en el catálogo</a></p>
         </div>
       </article>
-      <p className="source">El catálogo indica la sucursal y la signatura. No indica si el ejemplar está prestado.</p>
+      <p className="source">{record.copies.some((library) => library.branches.some((branch) => branch.copies.some((copy) => copy.callNumber)))
+        ? "El catálogo indica la sucursal y la signatura. No indica si el ejemplar está prestado."
+        : "El catálogo local indica la sucursal y la sección. No incluye la signatura ni si el ejemplar está prestado."}</p>
       {preferred.length && libraries.length && !libraries.some((library) => preferred.includes(library.name)) ? (
         <p className="empty">Ningún ejemplar en {network.label}.</p>
       ) : null}

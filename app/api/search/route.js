@@ -1,9 +1,10 @@
-import { CatalogueClient, CatalogueError } from "../../../lib/catalogue.js";
+import { CatalogueError } from "../../../lib/catalogue.js";
+import { openCatalogue } from "../../../lib/catalogue-source.js";
 
 export async function GET(request) {
   const url = new URL(request.url);
   try {
-    const page = await new CatalogueClient().search(
+    const page = await (await openCatalogue()).search(
       url.searchParams.get("q") ?? "",
       url.searchParams.get("network") ?? "vitoria",
       { page: url.searchParams.get("page"), pageSize: url.searchParams.get("pageSize") },
