@@ -18,6 +18,14 @@ make dev
 
 `make setup` installs the locked dependencies. `make dev` starts the catalogue at [http://127.0.0.1:4321](http://127.0.0.1:4321), without the database. `make dev-backend` starts the local Postgres database, sign-in, and the app together. It needs Docker or Finch.
 
+The local database can hold the daily Open Data Euskadi catalogue, a gzipped ISO 2709 file. `make import` streams that file into `catalogue_records` and replaces the table, so a second run matches the file, including titles that left the dump.
+
+```bash
+make import DUMP=path/to/absysnet_Aq.gz
+```
+
+The local stack has to be running. The import connects as `amplify_admin`. A full load is a few gigabytes with indexes. That fits the local Docker Postgres. It does not fit the Amplify Basic 1 GB branch allowance, so this import stays on the local database.
+
 ## Routes
 
 - `/search?q=thorgal&network=vitoria` lists matches. `page=2` asks for the next page.
