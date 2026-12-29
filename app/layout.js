@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import Script from "next/script";
 import { AccountBar } from "../components/account-bar";
 import { AccountProvider } from "../components/account-session";
+import { BetaToggle } from "../components/beta-toggle";
 import { MarksProvider } from "../components/marks";
 import { SearchForm } from "../components/search-form";
+import { betaEnabled } from "../lib/beta.js";
 import "./globals.css";
 
 export const metadata = {
@@ -21,7 +23,8 @@ export const viewport = {
   colorScheme: "light",
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const beta = await betaEnabled();
   return (
     <html lang="es">
       <body>
@@ -37,11 +40,12 @@ export default function RootLayout({ children }) {
           </div>
           <div className="top-side">
             <AccountBar />
-            <p className="source">Fondos del catálogo de la Red de Lectura Pública.</p>
+            <BetaToggle enabled={beta} />
+            <p className="source">{beta ? "Beta: el catálogo local." : "Fondos del catálogo de la Red de Lectura Pública."}</p>
           </div>
         </header>
         <Suspense fallback={<p className="search">Cargando la búsqueda…</p>}>
-          <SearchForm />
+          <SearchForm beta={beta} />
         </Suspense>
         <main>{children}</main>
         </MarksProvider>

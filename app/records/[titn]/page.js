@@ -1,4 +1,5 @@
-import { CatalogueClient, CatalogueError, NETWORKS } from "../../../lib/catalogue.js";
+import { CatalogueError, NETWORKS } from "../../../lib/catalogue.js";
+import { openCatalogue } from "../../../lib/catalogue-source.js";
 import { RecordView } from "../../../components/copies";
 import { searchHref } from "../../../lib/routes";
 
@@ -11,7 +12,7 @@ export default async function RecordPage({ params, searchParams }) {
 
   let record;
   try {
-    record = await new CatalogueClient().record(titn);
+    record = await (await openCatalogue()).record(titn);
   } catch (error) {
     const message = error instanceof CatalogueError ? error.message : "No se pudo abrir el registro.";
     return <p className="error">{message}</p>;

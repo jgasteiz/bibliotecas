@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { CatalogueClient, CatalogueError, NETWORKS, PAGE_SIZE } from "../../lib/catalogue.js";
+import { CatalogueError, NETWORKS, PAGE_SIZE } from "../../lib/catalogue.js";
+import { openCatalogue } from "../../lib/catalogue-source.js";
 import { ResultList } from "../../components/copies";
 import { recordHref } from "../../lib/routes";
 
@@ -13,7 +14,7 @@ export default async function SearchPage({ searchParams }) {
 
   let page;
   try {
-    page = await new CatalogueClient().search(query, network, { page: params.page, pageSize: PAGE_SIZE });
+    page = await (await openCatalogue()).search(query, network, { page: params.page, pageSize: PAGE_SIZE });
   } catch (error) {
     const message = error instanceof CatalogueError ? error.message : "No se pudo consultar el catálogo.";
     return <p className="error">{message}</p>;
