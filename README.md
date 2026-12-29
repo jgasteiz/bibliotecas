@@ -1,6 +1,6 @@
 # Bibliotecas
 
-Find a book in the Vitoria-Gasteiz municipal libraries, or anywhere in the Euskadi public-reading network.
+Find a book in the 24 Vitoria-Gasteiz municipal branches, or in the two lending rooms of the Casa de Cultura Ignacio Aldecoa.
 
 The app queries the Z39.50 server published by the [Servicio de Bibliotecas](https://www.euskadi.eus/catalogo-en-linea-opac/web01-a2libzer/es/): `z39-katalogoak.euskadi.eus:2210`, database `ABNET_DB_CATA`. A record includes the branch and the call number. It does not say whether a copy is on loan. That status is only on the HTML catalogue, and that host resets connections from AWS Amplify.
 
@@ -20,7 +20,7 @@ make dev
 
 The home page has a Beta switch. Off, search and records use Z39.50. On, they read `catalogue_records` in Postgres.app on `127.0.0.1:5432`, database `bibliotecas`. The choice is a cookie, so it stays on as you move between pages. Turn it off from the header.
 
-The daily Open Data Euskadi catalogue is a gzipped ISO 2709 file. `make db` creates the local database. `make import` streams the file into `catalogue_records` and replaces the table, so a second run matches the file, including titles that left the dump. Beta has nothing to show until that import has run.
+The daily Open Data Euskadi catalogue is a gzipped ISO 2709 file. `make db` creates the local database. `make import` streams the file into `catalogue_records` and replaces the table, so a second run matches the file, including titles that left the dump. It keeps a record only when the dump has a holding in one of those 26 locations, and it stores only those holdings. Beta has nothing to show until that import has run.
 
 ```bash
 make db
@@ -31,12 +31,12 @@ Postgres.app has to be open. A full load is a few gigabytes with indexes. It doe
 
 ## Routes
 
-- `/search?q=thorgal&network=vitoria` lists matches. `page=2` asks for the next page.
+- `/search?q=thorgal&network=vitoria` lists matches in Vitoria-Gasteiz. `network=A0039/025` limits that search to El Pilar. `page=2` asks for the next page.
 - `/records/1620700?q=thorgal&network=vitoria` shows one record and its copies.
 - `/wishlist` lists books marked to borrow next. `/read` lists books marked as read. Both belong to the signed-in account.
 - `POST /mcp` is the catalogue MCP endpoint. `search_books` and `get_book` use the same lookup as the pages. Point a client at `https://bibliotecas-gasteiz.amplify.app/mcp`. A request to `/mcp/` redirects there.
 
-`network=vitoria` keeps records with a holding in the Ayuntamiento’s municipal network or at the Diputación Foral de Álava. A text search reads the title index and the keyword index, keeps those Vitoria-Gasteiz copies, and ranks a title match ahead of a series match. The website shows 10 hits per page. The first pages review the first 40 hits of each index; a later page reads further, up to 80. A series name can match when the catalog title is the Spanish volume title. `network=all` uses the same indexes. A single relevant hit on the first page goes straight to its record page. The old `/?q=` URL redirects to `/search`.
+`network=vitoria` keeps a record when it has a copy in one of the 24 municipal branches or in the two Casa de Cultura Ignacio Aldecoa lending rooms. `network=A0039/025` keeps that one branch. The selector offers those 27 choices in both the live catalogue and Beta. A text search reads the title index and the keyword index, keeps the copies at the chosen place, and ranks a title match ahead of a series match. The website shows 10 hits per page. The first pages review the first 40 hits of each index; a later page reads further, up to 80. A series name can match when the catalog title is the Spanish volume title. A single relevant hit on the first page goes straight to its record page. The old `/?q=` URL redirects to `/search`. An old `network=all` link searches Vitoria-Gasteiz.
 
 `search_books` returns 40 hits per page. Pass `page` for the next page, or `limit` (up to 40) for a shorter page. `hasNext` says whether another page was found.
 

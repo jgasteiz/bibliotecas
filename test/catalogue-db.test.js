@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { betaFromCookieHeader, BETA_COOKIE } from "../lib/beta.js";
-import { NETWORKS } from "../lib/catalogue.js";
 import { copiesFrom, recordFromRow } from "../lib/catalogue-db.js";
-import { LIBRARY_NAMES } from "../lib/library-names.js";
 import { searchText } from "../lib/marc-dump.js";
 
 test("beta cookie is an exact value", () => {
@@ -14,10 +12,19 @@ test("beta cookie is an exact value", () => {
   assert.equal(betaFromCookieHeader(`not-${BETA_COOKIE}=1`), false);
 });
 
-test("Vitoria codes use the same names as the live network filter", () => {
-  const vitoria = NETWORKS.find((network) => network.id === "vitoria");
-  assert.equal(LIBRARY_NAMES.A0039, vitoria.libraries[0]);
-  assert.equal(LIBRARY_NAMES.A0040, vitoria.libraries[1]);
+test("a local record hides holdings outside the 26 locations", () => {
+  const record = recordFromRow({
+    titn: "9",
+    title: "Fuera",
+    authors: [],
+    details: {
+      holdings: [
+        { library: "A0040", branch: "112", section: "ARC" },
+        { library: "B0121", branch: "127", section: "FHA" },
+      ],
+    },
+  });
+  assert.equal(record.copies.length, 0);
 });
 
 test("a dump row becomes the record shape the pages already render", () => {

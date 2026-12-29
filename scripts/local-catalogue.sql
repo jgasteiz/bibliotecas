@@ -20,7 +20,10 @@ create index catalogue_records_locations_idx on public.catalogue_records using g
 create index catalogue_records_title_trgm_idx on public.catalogue_records using gin (title gin_trgm_ops);
 create index catalogue_records_search_trgm_idx on public.catalogue_records using gin (search_text gin_trgm_ops);
 
-create function public.search_catalogue(term text, network text, page integer, page_size integer)
+-- places is a list of library/branch ids, such as A0039/025. The app passes
+-- the 26 Vitoria-Gasteiz locations, or one of them. Keep this function in
+-- step with migrations/20261229180000_limit_catalogue_to_vitoria.sql.
+create function public.search_catalogue(term text, places text[], page integer, page_size integer)
 returns jsonb
 language sql
 stable
@@ -32,7 +35,7 @@ as $$
       replace(btrim(coalesce(term, '')), '-', '') as compact,
       greatest(coalesce(page, 1), 1) as page,
       least(greatest(coalesce(page_size, 10), 1), 40) as page_size,
-      coalesce(network, 'vitoria') = 'vitoria' as local_only
+      coalesce(places, array[]::text[]) as places
   ),
   matched as (
     select
@@ -54,9 +57,10 @@ as $$
         r.search_text ilike '%' || input.pattern || '%' escape '\'
         or replace(coalesce(r.details->>'isbn', ''), '-', '') = input.compact
       )
-      and (
-        not input.local_only
-        or r.libraries && array['A0039', 'A0040']::text[]
+      and exists (
+        select 1
+        from jsonb_array_elements(coalesce(r.details->'holdings', '[]'::jsonb)) holding
+        where (holding->>'library') || '/' || (holding->>'branch') = any(input.places)
       )
   )
   select jsonb_build_object(

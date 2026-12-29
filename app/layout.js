@@ -10,7 +10,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "Bibliotecas · Vitoria-Gasteiz",
-  description: "Fondos de la Red de Lectura Pública de Euskadi.",
+  description: "Fondos de las bibliotecas de Vitoria-Gasteiz.",
   applicationName: "Bibliotecas",
   appleWebApp: {
     title: "Bibliotecas",

@@ -1,4 +1,5 @@
-import { CatalogueError, NETWORKS } from "../../../lib/catalogue.js";
+import { CatalogueError } from "../../../lib/catalogue.js";
+import { placeById } from "../../../lib/locations.js";
 import { openCatalogue } from "../../../lib/catalogue-source.js";
 import { RecordView } from "../../../components/copies";
 import { searchHref } from "../../../lib/routes";
@@ -7,8 +8,7 @@ export default async function RecordPage({ params, searchParams }) {
   const { titn } = await params;
   const queryParams = await searchParams;
   const query = String(queryParams.q ?? "");
-  const networkId = queryParams.network === "all" ? "all" : "vitoria";
-  const network = NETWORKS.find((item) => item.id === networkId) ?? NETWORKS[0];
+  const network = placeById(queryParams.network);
 
   let record;
   try {
@@ -22,7 +22,7 @@ export default async function RecordPage({ params, searchParams }) {
     <RecordView
       record={record}
       network={network}
-      backHref={query ? searchHref(query, networkId, queryParams.page) : ""}
+      backHref={query ? searchHref(query, network.id, queryParams.page) : ""}
     />
   );
 }

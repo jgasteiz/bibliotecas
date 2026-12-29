@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import pg from "pg";
+import { keepLocalRecord, LOCATIONS } from "../lib/locations.js";
 import { readDump, searchText } from "../lib/marc-dump.js";
 
 const BATCH_SIZE = 200;
@@ -61,9 +62,15 @@ export async function importCatalogue(dumpPath, connectionString) {
     await client.query("alter table public.catalogue_records_staging add primary key (titn)");
 
     let parsed = 0;
+    let skipped = 0;
     let batch = [];
     for await (const row of readDump(dumpPath)) {
-      batch.push({ ...row, search_text: searchText(row) });
+      const local = keepLocalRecord(row);
+      if (!local) {
+        skipped += 1;
+        continue;
+      }
+      batch.push({ ...local, search_text: searchText(local) });
       if (batch.length < BATCH_SIZE) continue;
       await insertBatch(client, batch);
       const previous = parsed;
@@ -75,7 +82,10 @@ export async function importCatalogue(dumpPath, connectionString) {
       await insertBatch(client, batch);
       parsed += batch.length;
     }
-    if (!parsed) throw new Error("no catalogue records in the file; catalogue_records was left unchanged");
+    if (!parsed) {
+      throw new Error(`no holdings in the ${LOCATIONS.length} Vitoria-Gasteiz locations; catalogue_records was left unchanged`);
+    }
+    if (skipped) console.error(`skipped ${skipped} records outside the ${LOCATIONS.length} Vitoria-Gasteiz locations`);
 
     const staged = await client.query("select count(*)::int as n from public.catalogue_records_staging");
     const stagedCount = staged.rows[0].n;

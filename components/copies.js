@@ -3,14 +3,27 @@ import { Cover } from "./cover";
 import { coverPath } from "../lib/catalogue.js";
 import { recordHref, searchHref } from "../lib/routes";
 
+function splitCopies(record, network) {
+  const preferred = new Set(network?.ids ?? []);
+  const lead = [];
+  const rest = [];
+  for (const library of record.copies) {
+    const here = [];
+    const elsewhere = [];
+    for (const branch of library.branches) {
+      const selected = !preferred.size || preferred.has(`${library.code}/${branch.code}`);
+      (selected ? here : elsewhere).push(branch);
+    }
+    if (here.length) lead.push({ ...library, branches: here });
+    if (elsewhere.length) rest.push({ ...library, branches: elsewhere });
+  }
+  return { lead, rest, misses: preferred.size > 0 && !lead.length && record.copies.length > 0 };
+}
+
 export function RecordView({ record, network, backHref }) {
-  const preferred = network?.libraries ?? [];
-  const libraries = [...record.copies].sort(
-    (a, b) => rankLibrary(b.name, preferred) - rankLibrary(a.name, preferred),
-  );
-  const local = libraries.filter((library) => rankLibrary(library.name, preferred) > 0);
-  const lead = local.length ? local : libraries;
-  const rest = local.length ? libraries.filter((library) => !local.includes(library)) : [];
+  const { lead, rest, misses } = splitCopies(record, network);
+  const shown = lead.length ? lead : rest;
+  const extra = lead.length ? rest : [];
 
   return (
     <>
@@ -29,16 +42,16 @@ export function RecordView({ record, network, backHref }) {
       <p className="source">{record.copies.some((library) => library.branches.some((branch) => branch.copies.some((copy) => copy.callNumber)))
         ? "El catálogo indica la sucursal y la signatura. No indica si el ejemplar está prestado."
         : "El catálogo local indica la sucursal y la sección. No incluye la signatura ni si el ejemplar está prestado."}</p>
-      {preferred.length && libraries.length && !libraries.some((library) => preferred.includes(library.name)) ? (
+      {misses ? (
         <p className="empty">Ningún ejemplar en {network.label}.</p>
       ) : null}
-      {lead.length ? lead.map((library) => <LibraryCard key={library.code || library.name} library={library} />) : (
+      {shown.length ? shown.map((library) => <LibraryCard key={library.code || library.name} library={library} />) : (
         <p className="empty">Este registro no tiene ejemplares localizados.</p>
       )}
-      {rest.length ? (
+      {extra.length ? (
         <details className="more">
-          <summary>Ver {rest.length} centro{rest.length === 1 ? "" : "s"} más</summary>
-          {rest.map((library) => <LibraryCard key={library.code || library.name} library={library} />)}
+          <summary>Ver {extra.length} centro{extra.length === 1 ? "" : "s"} más</summary>
+          {extra.map((library) => <LibraryCard key={`${library.code || library.name}-rest`} library={library} />)}
         </details>
       ) : null}
     </>
@@ -146,12 +159,6 @@ function LibraryCard({ library }) {
       ))}
     </section>
   );
-}
-
-function rankLibrary(name, preferred) {
-  if (preferred.includes(name)) return 3;
-  if (name.toLocaleLowerCase("es").includes("vitoria")) return 2;
-  return 0;
 }
 
 function countCopies(library) {
