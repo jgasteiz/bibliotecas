@@ -108,7 +108,7 @@ async function main() {
   const dumpPath = process.argv[2];
   if (!dumpPath) {
     console.error("usage: node scripts/import-catalogue.js <dump.mrc|dump.gz>");
-    console.error("DATABASE_URL must be set. aws amplifygen3 local db token prints it.");
+    console.error("DATABASE_URL must be set. make import uses postgresql://127.0.0.1:5432/bibliotecas.");
     process.exitCode = 1;
     return;
   }
@@ -117,9 +117,9 @@ async function main() {
     console.error(`loaded ${count} catalogue records`);
   } catch (error) {
     if (error.code === "ECONNREFUSED") {
-      console.error("Could not connect. Start the local database with: aws amplifygen3 local run");
+      console.error("Could not connect. Open Postgres.app, then run: make db");
     } else if (/catalogue_records/.test(error.message) && /does not exist/.test(error.message)) {
-      console.error("catalogue_records is missing. Apply migrations with: aws amplifygen3 local migration apply");
+      console.error("catalogue_records is missing. Create it with: make db");
     } else {
       console.error(error.message);
     }
