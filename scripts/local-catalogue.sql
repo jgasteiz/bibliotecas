@@ -20,6 +20,8 @@ create index catalogue_records_locations_idx on public.catalogue_records using g
 create index catalogue_records_title_trgm_idx on public.catalogue_records using gin (title gin_trgm_ops);
 create index catalogue_records_search_trgm_idx on public.catalogue_records using gin (search_text gin_trgm_ops);
 
+\ir catalogue-model.sql
+
 -- places is a list of library/branch ids, such as A0039/025. The app passes
 -- the 26 Vitoria-Gasteiz locations, or one of them. Keep this function in
 -- step with migrations/20261229180000_limit_catalogue_to_vitoria.sql.

@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import pg from "pg";
+import { LIBRARY_NAMES } from "../lib/library-names.js";
 import { keepLocalRecord, LOCATIONS } from "../lib/locations.js";
 import { readDump, searchText } from "../lib/marc-dump.js";
 
@@ -45,6 +46,52 @@ async function insertBatch(client, rows) {
        details = excluded.details`,
     params,
   );
+}
+
+export async function seedLocations(client) {
+  const libraries = [...new Set(LOCATIONS.map((location) => location.library))];
+  await client.query(
+    `insert into public.libraries (id, name)
+     select id, name
+     from unnest($1::text[], $2::text[]) as library(id, name)
+     on conflict (id) do update set name = excluded.name`,
+    [libraries, libraries.map((id) => LIBRARY_NAMES[id])],
+  );
+  await client.query(
+    `insert into public.locations (id, library_id, branch, name)
+     select id, library_id, branch, name
+     from unnest($1::text[], $2::text[], $3::text[], $4::text[]) as location(id, library_id, branch, name)
+     on conflict (id) do update set
+       library_id = excluded.library_id,
+       branch = excluded.branch,
+       name = excluded.name`,
+    [
+      LOCATIONS.map((location) => location.id),
+      LOCATIONS.map((location) => location.library),
+      LOCATIONS.map((location) => location.branch),
+      LOCATIONS.map((location) => location.label),
+    ],
+  );
+}
+
+export async function refreshCatalogueRelations(connectionString) {
+  if (!connectionString) throw new Error("DATABASE_URL is not set");
+  const client = new pg.Client({ connectionString, application_name: "catalogue-refresh" });
+  await client.connect();
+  try {
+    await client.query("set statement_timeout = 0");
+    await client.query("begin");
+    try {
+      await seedLocations(client);
+      await client.query("select public.refresh_catalogue_relations()");
+      await client.query("commit");
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    }
+  } finally {
+    await client.end();
+  }
 }
 
 export async function importCatalogue(dumpPath, connectionString) {
@@ -102,6 +149,8 @@ export async function importCatalogue(dumpPath, connectionString) {
       if (inserted.rowCount != null && inserted.rowCount !== stagedCount) {
         throw new Error(`replace wrote ${inserted.rowCount} rows after staging ${stagedCount}`);
       }
+      await seedLocations(client);
+      await client.query("select public.refresh_catalogue_relations()");
       await client.query("commit");
     } catch (error) {
       await client.query("rollback");
@@ -116,8 +165,19 @@ export async function importCatalogue(dumpPath, connectionString) {
 
 async function main() {
   const dumpPath = process.argv[2];
+  if (process.argv.includes("--refresh")) {
+    try {
+      await refreshCatalogueRelations(process.env.DATABASE_URL);
+      console.error("refreshed catalogue relations");
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
+    return;
+  }
   if (!dumpPath) {
     console.error("usage: node scripts/import-catalogue.js <dump.mrc|dump.gz>");
+    console.error("       node scripts/import-catalogue.js --refresh");
     console.error("DATABASE_URL must be set. make import uses postgresql://127.0.0.1:5432/bibliotecas.");
     process.exitCode = 1;
     return;

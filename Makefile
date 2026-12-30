@@ -1,4 +1,4 @@
-.PHONY: setup dev dev-backend deploy-preview deploy-production db import
+.PHONY: setup dev dev-backend deploy-preview deploy-production db import refresh
 
 CATALOGUE_DATABASE_URL ?= postgresql://127.0.0.1:5432/bibliotecas
 
@@ -24,3 +24,6 @@ db:
 import:
 	@test -n "$(DUMP)" || { echo "usage: make import DUMP=path/to/absysnet_Aq.gz"; exit 1; }
 	DATABASE_URL="$(CATALOGUE_DATABASE_URL)" node scripts/import-catalogue.js "$(DUMP)"
+
+refresh:
+	DATABASE_URL="$(CATALOGUE_DATABASE_URL)" node scripts/import-catalogue.js --refresh
