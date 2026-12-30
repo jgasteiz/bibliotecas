@@ -18,9 +18,9 @@ make dev
 
 `make setup` installs the locked dependencies. `make dev` starts the catalogue at [http://127.0.0.1:4321](http://127.0.0.1:4321), without the database. `make dev-backend` starts the local Postgres database, sign-in, and the app together. It needs Docker or Finch.
 
-The home page has a Beta switch. Off, search and records use Z39.50. On, they read `catalogue_records` in Postgres.app on `127.0.0.1:5432`, database `bibliotecas`. The choice is a cookie, so it stays on as you move between pages. Turn it off from the header.
+The home page has a Beta switch. Off, search and records use Z39.50. On, they read `records`, `authors`, `locations`, and `holdings` in Postgres.app on `127.0.0.1:5432`, database `bibliotecas`. The choice is a cookie, so it stays on as you move between pages. Turn it off from the header.
 
-The daily Open Data Euskadi catalogue is a gzipped ISO 2709 file. `make db` creates the local database. `make import` streams the file into `catalogue_records` and replaces the table, so a second run matches the file, including titles that left the dump. It keeps a record only when the dump has a holding in one of those 26 locations, and it stores only those holdings. The same transaction rebuilds `libraries`, `locations`, `records`, `authors`, `record_authors`, and `holdings` from that table. `make refresh` rebuilds those relations from a table that is already loaded. Beta has nothing to show until that import has run.
+The daily Open Data Euskadi catalogue is a gzipped ISO 2709 file. `make db` creates the local database. `make import` streams the file into `catalogue_records` and replaces the table, so a second run matches the file, including titles that left the dump. It keeps a record only when the dump has a holding in one of those 26 locations, and it stores only those holdings. The same transaction rebuilds `libraries`, `locations`, `records`, `authors`, `record_authors`, and `holdings` from that table. `make refresh` rebuilds those relations from a table that is already loaded. Beta reads those relations. `catalogue_records` is only the load table. Beta has nothing to show until that import has run.
 
 ```bash
 make db
