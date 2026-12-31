@@ -17,7 +17,7 @@ create table public.locations (
 );
 
 create table public.records (
-  titn text primary key check (titn ~ '^[0-9]{1,12}$'),
+  titn text primary key check (titn ~ '^[0-9]{1,12}(-[0-9]{1,3})?$'),
   title text not null default '',
   subtitle text not null default '',
   keywords text[] not null default '{}',

@@ -48,6 +48,39 @@ async function insertBatch(client, rows) {
   );
 }
 
+const VOLUME_TITN = "^[0-9]{1,12}(-[0-9]{1,3})?$";
+
+export async function allowVolumeTitns(client) {
+  for (const table of ["catalogue_records", "records", "book_marks"]) {
+    const found = await client.query(
+      "select 1 from information_schema.tables where table_schema = 'public' and table_name = $1",
+      [table],
+    );
+    if (!found.rowCount) continue;
+    await client.query(
+      `do $$
+       declare constraint_name text;
+       begin
+         for constraint_name in
+           select con.conname
+           from pg_constraint con
+           join pg_class rel on rel.oid = con.conrelid
+           join pg_namespace nsp on nsp.oid = rel.relnamespace
+           where nsp.nspname = 'public'
+             and rel.relname = '${table}'
+             and con.contype = 'c'
+             and pg_get_constraintdef(con.oid) ilike '%titn%'
+         loop
+           execute format('alter table public.${table} drop constraint %I', constraint_name);
+         end loop;
+       end $$`,
+    );
+    await client.query(
+      `alter table public.${table} add constraint ${table}_titn_check check (titn ~ '${VOLUME_TITN}')`,
+    );
+  }
+}
+
 export async function seedLocations(client) {
   const libraries = [...new Set(LOCATIONS.map((location) => location.library))];
   await client.query(
@@ -80,6 +113,7 @@ export async function refreshCatalogueRelations(connectionString) {
   await client.connect();
   try {
     await client.query("set statement_timeout = 0");
+    await allowVolumeTitns(client);
     await client.query("begin");
     try {
       await seedLocations(client);
@@ -94,12 +128,30 @@ export async function refreshCatalogueRelations(connectionString) {
   }
 }
 
-export async function importCatalogue(dumpPath, connectionString) {
-  if (!connectionString) throw new Error("DATABASE_URL is not set");
-  const client = new pg.Client({ connectionString, application_name: "catalogue-import" });
-  await client.connect();
-  try {
+const SESSION_MS = 4 * 60 * 1000;
+
+export async function importCatalogue(dumpPath, connectionString, openClient) {
+  if (!connectionString && !openClient) throw new Error("DATABASE_URL is not set");
+  const connect = openClient ?? (async () => {
+    const client = new pg.Client({ connectionString, application_name: "catalogue-import" });
+    await client.connect();
     await client.query("set statement_timeout = 0");
+    return client;
+  });
+  let client = await connect();
+  let connectedAt = Date.now();
+  const reconnect = async () => {
+    await client.end().catch(() => {});
+    client = await connect();
+    connectedAt = Date.now();
+  };
+  const refreshSession = async () => {
+    if (Date.now() - connectedAt < SESSION_MS) return;
+    console.error("refreshing database session");
+    await reconnect();
+  };
+  try {
+    await allowVolumeTitns(client);
     await client.query("drop table if exists public.catalogue_records_staging");
     await client.query(`
       create unlogged table public.catalogue_records_staging (
@@ -110,15 +162,21 @@ export async function importCatalogue(dumpPath, connectionString) {
 
     let parsed = 0;
     let skipped = 0;
+    let volumes = 0;
+    let seen = 0;
     let batch = [];
     for await (const row of readDump(dumpPath)) {
+      seen += 1;
+      if (seen % 50000 === 0) console.error(`scanned ${seen}`);
       const local = keepLocalRecord(row);
       if (!local) {
         skipped += 1;
         continue;
       }
+      if (local.titn.includes("-")) volumes += 1;
       batch.push({ ...local, search_text: searchText(local) });
       if (batch.length < BATCH_SIZE) continue;
+      await refreshSession();
       await insertBatch(client, batch);
       const previous = parsed;
       parsed += batch.length;
@@ -133,11 +191,15 @@ export async function importCatalogue(dumpPath, connectionString) {
       throw new Error(`no holdings in the ${LOCATIONS.length} Vitoria-Gasteiz locations; catalogue_records was left unchanged`);
     }
     if (skipped) console.error(`skipped ${skipped} records outside the ${LOCATIONS.length} Vitoria-Gasteiz locations`);
+    if (volumes) console.error(`stored ${volumes} volumes from multi-volume sets`);
 
+    await refreshSession();
     const staged = await client.query("select count(*)::int as n from public.catalogue_records_staging");
     const stagedCount = staged.rows[0].n;
     if (stagedCount !== parsed) console.error(`collapsed ${parsed - stagedCount} repeated titn values`);
 
+    // Commit the load and drop the staging copy before rebuilding relations.
+    // Holding both copies plus the old relations exceeds the 1 GB branch limit.
     await client.query("begin");
     try {
       await client.query("truncate public.catalogue_records");
@@ -149,6 +211,16 @@ export async function importCatalogue(dumpPath, connectionString) {
       if (inserted.rowCount != null && inserted.rowCount !== stagedCount) {
         throw new Error(`replace wrote ${inserted.rowCount} rows after staging ${stagedCount}`);
       }
+      await client.query("commit");
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    }
+    await refreshSession();
+    await client.query("drop table if exists public.catalogue_records_staging");
+    await client.query("truncate public.records, public.authors cascade");
+    await client.query("begin");
+    try {
       await seedLocations(client);
       await client.query("select public.refresh_catalogue_relations()");
       await client.query("commit");
@@ -187,7 +259,7 @@ async function main() {
     console.error(`loaded ${count} catalogue records`);
   } catch (error) {
     if (error.code === "ECONNREFUSED") {
-      console.error("Could not connect. Open Postgres.app, then run: make db");
+      console.error("Could not connect to Postgres on 127.0.0.1:5432. Start it, then run: make db");
     } else if (/catalogue_records/.test(error.message) && /does not exist/.test(error.message)) {
       console.error("catalogue_records is missing. Create it with: make db");
     } else {

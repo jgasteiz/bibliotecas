@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { parseDumpRecord, parseHolding, readDump, searchText, takeRecords } from "../lib/marc-dump.js";
+import { parseDumpRecord, parseDumpRecords, parseHolding, readDump, searchText, takeRecords } from "../lib/marc-dump.js";
 
 const fixture = readFileSync(new URL("./fixtures/000004.mrc", import.meta.url));
 
@@ -103,6 +103,64 @@ test("keeps subject and genre terms as separate filter values", () => {
   assert.deepEqual(row.keywords, ["Larramendi, Manuel", "Biblioteca", "Policía", "Euskadi"]);
   assert.deepEqual(row.genres, ["Novela"]);
   assert.deepEqual(row.libraries, ["B0121"]);
+});
+
+test("a multi-volume integral becomes one record per volume ISBN", () => {
+  const rows = parseDumpRecords(record([
+    field("001", "000001358247"),
+    field("245", "10\x1faThorgal /"),
+    field("250", "  \x1fa1ª ed. integral"),
+    field("300", "  \x1fa<9> v. :"),
+    field("020", "  \x1fa978-84-679-3818-0 \x1fq(v.1)"),
+    field("020", "  \x1fa978-84-679-4015-2 \x1fq(v.2)"),
+    field("505", "00\x1fgVol. 1. \x1ftLa maga traicionada. -- \x1fgVol. 2. \x1ftMás allá de las sombras"),
+    field("852", "  \x1faBG-ARA B-A0039 S-052 L-KOM 20210928"),
+  ]));
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].titn, "1358247-1");
+  assert.equal(rows[0].title, "Thorgal. Vol. 1");
+  assert.equal(rows[0].details.isbn, "978-84-679-3818-0");
+  assert.equal(rows[0].details.volume, "1");
+  assert.equal(rows[0].details.extent, "<9> v.");
+  assert.equal(rows[0].details.contents, "La maga traicionada");
+  assert.equal(rows[0].details.edition, "1ª ed. integral");
+  assert.deepEqual(rows[0].libraries, ["A0039"]);
+  assert.equal(rows[0].details.holdings[0].branch, "052");
+  assert.equal(rows[1].titn, "1358247-2");
+  assert.equal(rows[1].title, "Thorgal. Vol. 2");
+  assert.equal(rows[1].details.isbn, "978-84-679-4015-2");
+  assert.equal(rows[1].details.contents, "Más allá de las sombras");
+  assert.equal(rows[1].details.holdings[0].branch, "052");
+  assert.match(searchText(rows[0]), /La maga traicionada/);
+  assert.match(searchText(rows[0]), /978-84-679-3818-0/);
+});
+
+test("ISBNs without a volume qualifier stay one record", () => {
+  const rows = parseDumpRecords(record([
+    field("001", "000000000099"),
+    field("245", "10\x1faUn título /"),
+    field("020", "  \x1fa978-84-000-0000-1 \x1fq(rústica)"),
+    field("020", "  \x1fa978-84-000-0000-2 \x1fq(tapa dura)"),
+    field("852", "  \x1faBG-ARA B-A0039 S-025 L-FHA 20200101"),
+  ]));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].titn, "99");
+  assert.equal(rows[0].details.isbn, "978-84-000-0000-1");
+  assert.equal(rows[0].details.volume, undefined);
+});
+
+test("roman volume qualifiers split too", () => {
+  const rows = parseDumpRecords(record([
+    field("001", "000000000163"),
+    field("245", "10\x1faComprender el Apocalipsis /"),
+    field("020", "  \x1fa84-000-0001-1 \x1fq(t. I)"),
+    field("020", "  \x1fa84-000-0001-2 \x1fq(t. II)"),
+    field("852", "  \x1faBG-ARA B-A0039 S-025 L-FHA 20200101"),
+  ]));
+  assert.deepEqual(rows.map((row) => [row.titn, row.title]), [
+    ["163-1", "Comprender el Apocalipsis. Vol. 1"],
+    ["163-2", "Comprender el Apocalipsis. Vol. 2"],
+  ]);
 });
 
 test("reads a plain dump and a gzip, and rejects a truncated file", async () => {
