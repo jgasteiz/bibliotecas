@@ -11,11 +11,13 @@ dev:
 dev-backend:
 	aws amplifygen3 local run
 
+DEPLOY_PROFILE ?= bibliotecas-deploy
+
 deploy-preview:
-	aws amplifygen3 deploy --yes
+	aws amplifygen3 deploy --profile $(DEPLOY_PROFILE) --yes
 
 deploy-production:
-	aws amplifygen3 deploy --env production --yes
+	aws amplifygen3 deploy --profile $(DEPLOY_PROFILE) --env production --yes
 
 db:
 	createdb -h 127.0.0.1 bibliotecas

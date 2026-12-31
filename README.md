@@ -7,7 +7,7 @@ Search and records read the database by default. A checkbox turns on API mode, w
 ## Prerequisites
 
 - Node.js 24 or later, with npm. Amplify builds with that baseline.
-- For a deploy: AWS CLI v2 with `aws amplifygen3`, and a logged-in session (`aws login`). The app is `bibliotecas-gasteiz` in `eu-west-1`, which gives `https://bibliotecas-gasteiz.amplify.app`.
+- For a deploy: AWS CLI v2 with `aws amplifygen3`. `make deploy-preview` and `make deploy-production` use the `bibliotecas-deploy` profile in `~/.aws/credentials`, so they do not need `aws login`. The app is `bibliotecas-gasteiz` in `eu-west-1`, which gives `https://bibliotecas-gasteiz.amplify.app`.
 
 ## Run locally
 
@@ -69,3 +69,5 @@ make deploy-production
 ```
 
 Preview is the default Amplify environment. Production is a separate environment, so a preview deploy does not change the public site.
+
+Those two targets pass `--profile bibliotecas-deploy`. That profile is an IAM user, `bibliotecas-deploy`, whose key can deploy this app and resume its backend. It cannot delete the app. The key lives only in `~/.aws/credentials` on this machine. `aws amplifygen3 db` still signs in with `aws login`, because the database relay wants a console session rather than that key.
