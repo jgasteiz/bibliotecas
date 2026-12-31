@@ -2,10 +2,10 @@ import { Suspense } from "react";
 import Script from "next/script";
 import { AccountBar } from "../components/account-bar";
 import { AccountProvider } from "../components/account-session";
-import { BetaToggle } from "../components/beta-toggle";
+import { ApiModeCheckbox } from "../components/api-mode-checkbox";
 import { MarksProvider } from "../components/marks";
 import { SearchForm } from "../components/search-form";
-import { betaEnabled } from "../lib/beta.js";
+import { apiModeEnabled } from "../lib/api-mode.js";
 import "./globals.css";
 
 export const metadata = {
@@ -24,12 +24,22 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
-  const beta = await betaEnabled();
+  const apiMode = await apiModeEnabled();
   return (
     <html lang="es">
       <body>
         <Script id="installable-app" strategy="beforeInteractive">
           {`if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")`}
+        </Script>
+        <Script id="api-mode-submit" strategy="beforeInteractive">
+          {`if (!window.__apiModeSubmit) {
+  window.__apiModeSubmit = true;
+  document.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.name !== "api" || !input.form) return;
+    input.form.requestSubmit();
+  });
+}`}
         </Script>
         <AccountProvider>
         <MarksProvider>
@@ -40,12 +50,12 @@ export default async function RootLayout({ children }) {
           </div>
           <div className="top-side">
             <AccountBar />
-            <BetaToggle enabled={beta} />
-            <p className="source">{beta ? "Beta: el catálogo local." : "Fondos del catálogo de la Red de Lectura Pública."}</p>
+            <ApiModeCheckbox enabled={apiMode} />
+            <p className="source">{apiMode ? "Más lento, pero más preciso y fiable." : "Catálogo local."}</p>
           </div>
         </header>
         <Suspense fallback={<p className="search">Cargando la búsqueda…</p>}>
-          <SearchForm beta={beta} />
+          <SearchForm apiMode={apiMode} />
         </Suspense>
         <main>{children}</main>
         </MarksProvider>

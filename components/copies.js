@@ -20,7 +20,7 @@ function splitCopies(record, network) {
   return { lead, rest, misses: preferred.size > 0 && !lead.length && record.copies.length > 0 };
 }
 
-export function RecordView({ record, network, backHref }) {
+export function RecordView({ record, network, backHref, apiMode = false }) {
   const { lead, rest, misses } = splitCopies(record, network);
   const shown = lead.length ? lead : rest;
   const extra = lead.length ? rest : [];
@@ -39,8 +39,8 @@ export function RecordView({ record, network, backHref }) {
           <p className="meta"><a className="permalink" href={record.permalink} target="_blank" rel="noreferrer">Ficha en el catálogo</a></p>
         </div>
       </article>
-      <p className="source">{record.copies.some((library) => library.branches.some((branch) => branch.copies.some((copy) => copy.callNumber)))
-        ? "El catálogo indica la sucursal y la signatura. No indica si el ejemplar está prestado."
+      <p className="source">{apiMode
+        ? "El catálogo en línea indica la sucursal y la signatura. Es más lento, pero más preciso y fiable. No indica si el ejemplar está prestado."
         : "El catálogo local indica la sucursal y la sección. No incluye la signatura ni si el ejemplar está prestado."}</p>
       {misses ? (
         <p className="empty">Ningún ejemplar en {network.label}.</p>

@@ -1,4 +1,5 @@
 import { CatalogueError } from "../../../lib/catalogue.js";
+import { apiModeEnabled } from "../../../lib/api-mode.js";
 import { placeById } from "../../../lib/locations.js";
 import { openCatalogue } from "../../../lib/catalogue-source.js";
 import { RecordView } from "../../../components/copies";
@@ -23,6 +24,7 @@ export default async function RecordPage({ params, searchParams }) {
       record={record}
       network={network}
       backHref={query ? searchHref(query, network.id, queryParams.page) : ""}
+      apiMode={await apiModeEnabled()}
     />
   );
 }

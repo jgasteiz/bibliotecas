@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { betaFromCookieHeader, BETA_COOKIE } from "../lib/beta.js";
+import { apiModeFromValue } from "../lib/api-mode.js";
 import { copiesFrom, recordFromRow, usesHostedCatalogue } from "../lib/catalogue-db.js";
 
-test("production beta uses the Amplify database", () => {
+test("the hosted catalogue uses the Amplify database", () => {
   assert.equal(usesHostedCatalogue({
     AMPLIFY_BACKEND_BRANCH_ARN: "arn:aws:amplifygen3:eu-west-1:1:app/bibliotecas-gasteiz/environment/production/branch/production",
     AMPLIFY_DATABASE_HOST: "bibliotecas-gasteiz.db.amplify.app",
@@ -12,12 +12,12 @@ test("production beta uses the Amplify database", () => {
   assert.equal(usesHostedCatalogue({ AMPLIFY_DATABASE_HOST: "bibliotecas-gasteiz.db.amplify.app" }), false);
 });
 
-test("beta cookie is an exact value", () => {
-  assert.equal(betaFromCookieHeader(""), false);
-  assert.equal(betaFromCookieHeader(`${BETA_COOKIE}=1`), true);
-  assert.equal(betaFromCookieHeader(`other=1; ${BETA_COOKIE}=1; theme=light`), true);
-  assert.equal(betaFromCookieHeader(`${BETA_COOKIE}=10`), false);
-  assert.equal(betaFromCookieHeader(`not-${BETA_COOKIE}=1`), false);
+test("api mode is an exact cookie value", () => {
+  assert.equal(apiModeFromValue(undefined), false);
+  assert.equal(apiModeFromValue(""), false);
+  assert.equal(apiModeFromValue("1"), true);
+  assert.equal(apiModeFromValue("10"), false);
+  assert.equal(apiModeFromValue("0"), false);
 });
 
 test("a relational row becomes the record shape the pages already render", () => {

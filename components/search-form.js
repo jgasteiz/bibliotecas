@@ -6,7 +6,7 @@ import { placeById, PLACES } from "../lib/locations.js";
 const municipal = PLACES.filter((place) => place.group === "municipal");
 const diputacion = PLACES.filter((place) => place.group === "diputacion");
 
-export function SearchForm({ beta = false }) {
+export function SearchForm({ apiMode = false }) {
   const params = useSearchParams();
   const query = params.get("q") ?? "";
   const network = placeById(params.get("network")).id;
@@ -36,9 +36,9 @@ export function SearchForm({ beta = false }) {
         <button type="submit">Buscar</button>
       </div>
       <p className="source">
-        {beta
-          ? "Beta activo: esta búsqueda lee el catálogo local. No indica si el ejemplar está prestado."
-          : "Vitoria-Gasteiz reúne las 24 sedes municipales y las dos salas de la Casa de Cultura. El catálogo no indica si el ejemplar está prestado."}
+        {apiMode
+          ? "Vitoria-Gasteiz reúne las 24 sedes municipales y las dos salas de la Casa de Cultura. Modo API: más lento, pero más preciso y fiable. No indica si el ejemplar está prestado."
+          : "Vitoria-Gasteiz reúne las 24 sedes municipales y las dos salas de la Casa de Cultura. Esta búsqueda lee el catálogo local y no indica si el ejemplar está prestado."}
       </p>
     </form>
   );

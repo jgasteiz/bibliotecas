@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { BetaToggle } from "../components/beta-toggle";
-import { betaEnabled } from "../lib/beta.js";
+import { ApiModeCheckbox } from "../components/api-mode-checkbox";
+import { apiModeEnabled } from "../lib/api-mode.js";
 import { placeById } from "../lib/locations.js";
 import { searchHref } from "../lib/routes";
 
@@ -9,17 +9,17 @@ export default async function Home({ searchParams }) {
   if (params.q) {
     redirect(searchHref(String(params.q), placeById(params.network).id, params.page));
   }
-  const beta = await betaEnabled();
+  const apiMode = await apiModeEnabled();
   return (
     <section className="empty home-intro">
       <p>
         Busca un título, un autor, una serie o un ISBN. Puedes limitar la búsqueda a una sede, o buscar en las 24 bibliotecas municipales y las dos salas de préstamo de la Casa de Cultura Ignacio Aldecoa.
       </p>
-      <BetaToggle enabled={beta} labeled />
+      <ApiModeCheckbox enabled={apiMode} labeled />
       <p className="source">
-        {beta
-          ? "Beta activo. Las búsquedas y las fichas salen de la base de datos local, no del catálogo en línea."
-          : "Beta apagado. Las búsquedas y las fichas salen del catálogo en línea."}
+        {apiMode
+          ? "Modo API activo. Las búsquedas y las fichas salen del catálogo en línea. Es más lento, pero más preciso y fiable."
+          : "Las búsquedas y las fichas salen de la base de datos local. El modo API es más lento, pero más preciso y fiable."}
       </p>
     </section>
   );

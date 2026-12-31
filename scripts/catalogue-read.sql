@@ -1,4 +1,4 @@
--- Beta reads these indexes and this function. catalogue_records is the
+-- The site and the MCP read these indexes and this function. catalogue_records is the
 -- load table; the import is the only thing that writes it.
 create extension if not exists pg_trgm;
 
