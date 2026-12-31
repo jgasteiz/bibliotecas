@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { betaFromCookieHeader, BETA_COOKIE } from "../lib/beta.js";
-import { copiesFrom, recordFromRow } from "../lib/catalogue-db.js";
+import { copiesFrom, recordFromRow, usesHostedCatalogue } from "../lib/catalogue-db.js";
+
+test("production beta uses the Amplify database", () => {
+  assert.equal(usesHostedCatalogue({
+    AMPLIFY_BACKEND_BRANCH_ARN: "arn:aws:amplifygen3:eu-west-1:1:app/bibliotecas-gasteiz/environment/production/branch/production",
+    AMPLIFY_DATABASE_HOST: "bibliotecas-gasteiz.db.amplify.app",
+  }), true);
+  assert.equal(usesHostedCatalogue({}), false);
+  assert.equal(usesHostedCatalogue({ AMPLIFY_DATABASE_HOST: "bibliotecas-gasteiz.db.amplify.app" }), false);
+});
 
 test("beta cookie is an exact value", () => {
   assert.equal(betaFromCookieHeader(""), false);
@@ -50,6 +59,11 @@ test("a relational row becomes the record shape the pages already render", () =>
   });
   assert.equal(record.titn, "4");
   assert.equal(record.isbn, "84-243-3076-5");
+  assert.equal(record.permalink, "https://www.katalogoak.euskadi.eus/cgi-bin_q81a/abnetclop?TITN=4&LANG=es-ES");
+  assert.equal(
+    recordFromRow({ titn: "1358247-1", title: "Thorgal. Vol. 1", isbn: "978-84-679-3818-0", holdings: [] }).permalink,
+    "https://www.katalogoak.euskadi.eus/cgi-bin_q81a/abnetclop?TITN=1358247&LANG=es-ES",
+  );
   assert.equal(record.cover, "https://covers.absys.cloud/8424330765");
   assert.equal(record.copies[0].name, "Vitoria-Red de Bibliotecas Municipales");
   assert.equal(record.copies[0].branches[0].name, "El Pilar (adultos/as)");
