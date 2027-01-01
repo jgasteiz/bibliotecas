@@ -47,6 +47,9 @@ export default async function RootLayout({ children }) {
           <div>
             <p className="eyebrow">Red de Lectura Pública de Euskadi</p>
             <h1><a href="/">Bibliotecas de Vitoria-Gasteiz</a></h1>
+            <nav className="site-nav" aria-label="Secciones">
+              <a href="/search?orden=novedades">Novedades</a>
+            </nav>
           </div>
           <div className="top-side">
             <AccountBar />

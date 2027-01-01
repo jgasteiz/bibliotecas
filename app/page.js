@@ -2,12 +2,12 @@ import { redirect } from "next/navigation";
 import { ApiModeCheckbox } from "../components/api-mode-checkbox";
 import { apiModeEnabled } from "../lib/api-mode.js";
 import { placeById } from "../lib/locations.js";
-import { searchHref } from "../lib/routes";
+import { searchHref, searchSelection } from "../lib/routes";
 
 export default async function Home({ searchParams }) {
   const params = await searchParams;
-  if (params.q) {
-    redirect(searchHref(String(params.q), placeById(params.network).id, params.page));
+  if (params.q || params.categoria || params.orden) {
+    redirect(searchHref(String(params.q ?? ""), placeById(params.network).id, params.page, searchSelection(params)));
   }
   const apiMode = await apiModeEnabled();
   return (

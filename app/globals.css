@@ -43,6 +43,20 @@ body {
   text-decoration: none;
 }
 
+.site-nav {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+  font: 700 0.95rem/1.2 ui-sans-serif, system-ui, sans-serif;
+}
+
+.site-nav a {
+  color: var(--pine-dark);
+  text-decoration: none;
+}
+
+.site-nav a:hover { text-decoration: underline; }
+
 .top-side {
   display: grid;
   justify-items: end;
@@ -75,15 +89,26 @@ h1 {
   font: 600 0.92rem/1.2 ui-sans-serif, system-ui, sans-serif;
 }
 
-.search-row {
+.search-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 360px) auto;
   gap: 8px;
   padding: 8px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: var(--shadow);
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px) auto;
+  gap: 8px;
+}
+
+.search-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 input, select, button {
@@ -510,7 +535,7 @@ code {
   .top-side, .account-bar, .mark-actions { justify-content: start; justify-items: start; text-align: left; }
   .hit-main { grid-template-columns: 72px 1fr; }
   .hit-main .badge { grid-column: 2; justify-self: start; }
-  .search-row, .hit, .record { grid-template-columns: 1fr; }
+  .search-row, .search-options, .hit, .record { grid-template-columns: 1fr; }
   .top { align-items: start; }
   .badge, .cover, .cover-fallback { justify-self: start; }
   table, thead, tbody, tr, td { display: block; }

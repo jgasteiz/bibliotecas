@@ -29,8 +29,14 @@ create table public.records (
   publisher text not null default '',
   edition text not null default '',
   isbn text not null default '',
-  catalogue_updated_at text not null default ''
+  catalogue_updated_at text not null default '',
+  newest_on date,
+  categories text[] not null default '{}',
+  check (categories <@ array['novelas', 'comics', 'cuentos', 'poesia', 'biografias', 'infantil', 'cine', 'musica', 'teatro', 'ensayo']::text[])
 );
+
+create index records_newest_idx on public.records (newest_on desc, title) where newest_on is not null;
+create index records_categories_idx on public.records using gin (categories);
 
 create table public.authors (
   id integer generated always as identity primary key,
@@ -59,12 +65,40 @@ create table public.holdings (
 );
 
 create index holdings_location_idx on public.holdings (location_id);
+create index holdings_place_added_idx on public.holdings (location_id, added_on desc) where added_on is not null;
 create index holdings_record_idx on public.holdings (record_titn);
 
 -- The distinct branch pair a record_locations junction would store.
 create view public.record_locations as
   select distinct record_titn, location_id
   from public.holdings;
+
+-- Genre families for /novedades. Keep the patterns in step with lib/newest.js.
+create function public.catalogue_categories(genres text[])
+returns text[]
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce((
+    select array_agg(distinct category order by category)
+    from unnest(coalesce(genres, array[]::text[])) as genre
+    cross join lateral (
+      values
+        ('novelas', '(novela|eleberri)'),
+        ('comics', '(c[oó]mic|komiki|manga)'),
+        ('cuentos', '(cuento|ipuin)'),
+        ('poesia', 'poes[ií]a'),
+        ('biografias', 'biograf'),
+        ('infantil', '(infantil|haur|álbumes ilustrados|album irudidun|libros infantiles)'),
+        ('cine', '(cine|zinema|películas cinematográficas)'),
+        ('musica', '(música|musika|(^|[^[:alpha:]])(pop|popa|rock|rocka|jazz|blues|folk|soul|rap|metal)([^[:alpha:]]|$))'),
+        ('teatro', '(teatro|antzerki)'),
+        ('ensayo', '(ensayo|saiakera)')
+    ) as rule(category, pattern)
+    where genre ~* rule.pattern
+  ), array[]::text[])
+$$;
 
 -- Replaces records, credits, and copies from the load table. Keeps author
 -- ids for names that remain, and deletes names that no longer appear.
@@ -79,7 +113,8 @@ begin
 
   insert into public.records (
     titn, title, subtitle, keywords, genres, search_text,
-    language, year, series, publisher, edition, isbn, catalogue_updated_at
+    language, year, series, publisher, edition, isbn, catalogue_updated_at,
+    newest_on, categories
   )
   select
     r.titn,
@@ -94,7 +129,12 @@ begin
     coalesce(r.details->>'publisher', ''),
     coalesce(r.details->>'edition', ''),
     coalesce(r.details->>'isbn', ''),
-    coalesce(r.details->>'timestamp', '')
+    coalesce(r.details->>'timestamp', ''),
+    (
+      select max(nullif(item."addedOn", '')::date)
+      from jsonb_to_recordset(coalesce(r.details->'holdings', '[]'::jsonb)) as item("addedOn" text)
+    ),
+    public.catalogue_categories(r.genres)
   from public.catalogue_records r;
 
   insert into public.authors (name)

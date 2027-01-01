@@ -3,7 +3,16 @@ import { apiModeEnabled } from "../../../lib/api-mode.js";
 import { placeById } from "../../../lib/locations.js";
 import { openCatalogue } from "../../../lib/catalogue-source.js";
 import { RecordView } from "../../../components/copies";
-import { searchHref } from "../../../lib/routes";
+import { searchHref, searchSelection } from "../../../lib/routes";
+
+function backHref(queryParams, query, network) {
+  if (queryParams.from === "novedades") {
+    return searchHref("", "vitoria", queryParams.page, { category: queryParams.categoria, sort: "novedades" });
+  }
+  const filters = searchSelection(queryParams);
+  if (query || filters.category || filters.sort) return searchHref(query, network.id, queryParams.page, filters);
+  return "";
+}
 
 export default async function RecordPage({ params, searchParams }) {
   const { titn } = await params;
@@ -23,7 +32,7 @@ export default async function RecordPage({ params, searchParams }) {
     <RecordView
       record={record}
       network={network}
-      backHref={query ? searchHref(query, network.id, queryParams.page) : ""}
+      backHref={backHref(queryParams, query, network)}
       apiMode={await apiModeEnabled()}
     />
   );

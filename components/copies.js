@@ -1,6 +1,7 @@
 import { BookActions } from "./book-actions";
 import { Cover } from "./cover";
 import { coverPath } from "../lib/catalogue.js";
+import { categoryById, formatAddedOn } from "../lib/newest.js";
 import { recordHref, searchHref } from "../lib/routes";
 
 function splitCopies(record, network) {
@@ -62,7 +63,7 @@ export function ResultList({ page }) {
   if (!page.results.length) {
     return (
       <>
-        <p className="empty">No hay más resultados para “{page.query}”.</p>
+        <p className="empty">No hay más resultados{page.query ? ` para “${page.query}”` : ""}.</p>
         <Pager page={page} />
       </>
     );
@@ -74,13 +75,15 @@ export function ResultList({ page }) {
   const shown = page.from && page.total && !page.scanNote && page.shown < page.total
     ? `Mostrando ${page.from}–${page.to} de ${page.total}`
     : `${page.shown} resultado${page.shown === 1 ? "" : "s"}`;
+  const scope = [categoryById(page.category)?.label, page.network.label].filter(Boolean).join(" en ");
+  const order = page.sort === "novedades" ? " Orden: novedades primero." : "";
 
   return (
     <>
-      <p className="count">{shown} en {page.network.label}.{note}{limited}</p>
+      <p className="count">{shown} en {scope}.{note}{limited}{order}</p>
       <div className="results">
         {page.results.map((hit) => (
-          <Hit key={hit.titn} hit={hit} query={page.query} network={page.network.id} page={page.page} />
+          <Hit key={hit.titn} hit={hit} query={page.query} network={page.network.id} page={page.page} filters={page} />
         ))}
       </div>
       <Pager page={page} />
@@ -97,29 +100,29 @@ function Pager({ page }) {
   return (
     <nav className="pager" aria-label="Páginas de resultados">
       {page.hasPrev ? (
-        <a rel="prev" href={searchHref(page.query, page.network.id, page.page - 1)}>Anterior</a>
+        <a rel="prev" href={searchHref(page.query, page.network.id, page.page - 1, page)}>Anterior</a>
       ) : <span />}
       <span>{label}</span>
       {page.hasNext ? (
-        <a rel="next" href={searchHref(page.query, page.network.id, page.page + 1)}>Siguiente</a>
+        <a rel="next" href={searchHref(page.query, page.network.id, page.page + 1, page)}>Siguiente</a>
       ) : <span />}
     </nav>
   );
 }
 
-function Hit({ hit, query, network, page }) {
+function Hit({ hit, query, network, page, filters }) {
   const byline = hit.authors.length
     ? hit.authors.slice(0, 3).join(", ") + (hit.authors.length > 3 ? ` y ${hit.authors.length - 3} más` : "")
     : hit.subtitle;
   return (
     <article className="hit">
-      <a className="hit-main" href={recordHref(hit.titn, query, network, page)}>
+      <a className="hit-main" href={recordHref(hit.titn, query, network, page, filters)}>
         <Cover src={coverPath(hit.cover)} title={hit.title} />
         <span>
           <h2>{hit.title}</h2>
           <p className="meta">{[byline, hit.series, hit.year, hit.isbn].filter(Boolean).join(" · ")}</p>
         </span>
-        <span className="badge">Ver copias</span>
+        <span className="badge">{formatAddedOn(hit.addedOn) || "Ver copias"}</span>
       </a>
       <BookActions book={hit} />
     </article>
