@@ -26,6 +26,17 @@ test("the copy date is formatted without shifting the day", () => {
   assert.equal(formatAddedOn(""), "");
 });
 
+test("a fresh Amplify database creates the relational tables before altering them", () => {
+  const sql = readFileSync(new URL("../migrations/20270101150000_add_newest_catalogue.sql", import.meta.url), "utf8");
+  const createAt = sql.search(/create table if not exists public\.records/i);
+  const alterAt = sql.search(/alter table public\.records/i);
+  assert.ok(createAt >= 0);
+  assert.ok(alterAt > createAt);
+  for (const table of ["libraries", "locations", "authors", "record_authors", "holdings"]) {
+    assert.equal(sql.includes(`create table if not exists public.${table}`), true, table);
+  }
+});
+
 test("the refresh classifies genres with the same patterns as the page", () => {
   const sql = [
     readFileSync(new URL("../scripts/catalogue-model.sql", import.meta.url), "utf8"),
