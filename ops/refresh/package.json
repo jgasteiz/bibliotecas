@@ -1,0 +1,9 @@
+{
+  "name": "bibliotecas-refresh",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@aws-amplifygen3/db-js": "1.0.0",
+    "pg": "8.23.1"
+  }
+}

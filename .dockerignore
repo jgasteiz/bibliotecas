@@ -1,0 +1,10 @@
+*
+!lib/
+!lib/**
+!scripts/
+!scripts/import-catalogue.js
+!scripts/refresh-production.js
+!ops/
+!ops/refresh/
+!ops/refresh/package.json
+!ops/refresh/package-lock.json
