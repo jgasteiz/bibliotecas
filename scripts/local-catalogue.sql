@@ -1,3 +1,15 @@
+-- Amplify creates these roles. A local Postgres does not, and the catalogue
+-- grants expect them.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin;
+  end if;
+end $$;
+
 create extension if not exists pg_trgm;
 
 create table public.catalogue_records (
