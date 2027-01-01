@@ -29,12 +29,14 @@ make import DUMP=path/to/absysnet_Aq.gz
 
 A Postgres server has to be listening on `127.0.0.1:5432`. A full load is a few gigabytes with indexes. The Vitoria-Gasteiz load fits the Amplify Basic 1 GB branch allowance.
 
+Production downloads that file and runs the same import at 08:00 UTC. EventBridge Scheduler starts a Fargate task, in its own VPC, which mints a database token for the production branch and reconnects before that token expires. A second run exits while the first still holds the lock. Preview is a separate database and is not refreshed. `make refresh-deploy` builds the image and updates the task. `ops/refresh/deploy.sh --run` starts one run, and `ops/refresh/deploy.sh --schedule` attaches the clock.
+
 ## Routes
 
-- `/search?q=thorgal&network=vitoria` lists matches in Vitoria-Gasteiz. `network=A0039/025` limits that search to El Pilar. `page=2` asks for the next page.
+- `/search?q=thorgal&network=vitoria` lists matches in Vitoria-Gasteiz. `network=A0039/025` limits that search to El Pilar. `categoria=novelas` keeps novels at that place, and `orden=novedades` puts the newest copy there first. Without a query, a category or that order lists the local catalogue. The date is the copy date at the selected place. A record without a genre stays out of the category filters. API mode ignores both and reads the live catalogue. `/novedades` opens the newest order. `page=2` asks for the next page.
 - `/records/1620700?q=thorgal&network=vitoria` shows one record and its copies.
 - `/wishlist` lists books marked to borrow next. `/read` lists books marked as read. Both belong to the signed-in account.
-- `POST /mcp` is the catalogue MCP endpoint. `search_books` and `get_book` read the database, including when API mode is on. Point a client at `https://bibliotecas-gasteiz.amplify.app/mcp`. A request to `/mcp/` redirects there.
+- `POST /mcp` is the catalogue MCP endpoint. `search_books` and `get_book` read the database, including when API mode is on. `list_locations` returns the 26 branches. `list_categories` returns the category ids. `list_novedades` lists the newest copies, 40 per page, and accepts `location` and `category`. Omit `location` for all 26 branches. Omit `category` to keep records that have no genre. `page` walks the rest of the list. Point a client at `https://bibliotecas-gasteiz.amplify.app/mcp`. A request to `/mcp/` redirects there.
 
 `network=vitoria` keeps a record when it has a copy in one of the 24 municipal branches or in the two Casa de Cultura Ignacio Aldecoa lending rooms. `network=A0039/025` keeps that one branch. The selector offers those 27 choices in the database and in API mode. A text search keeps the copies at the chosen place and ranks a title match ahead of a series match. The website shows 10 hits per page. The database pages through the full match list. API mode reads the title index and the keyword index; the first pages review the first 40 hits of each index, and a later page reads further, up to 80. A series name can match when the catalog title is the Spanish volume title. A single relevant hit on the first page goes straight to its record page. The old `/?q=` URL redirects to `/search`. An old `network=all` link searches Vitoria-Gasteiz.
 
