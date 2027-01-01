@@ -57,7 +57,7 @@ export function MarksProvider({ children }) {
     const client = backend();
     if (!user || !client) {
       const next = `${location.pathname}${location.search}`;
-      location.assign(`/account?next=${encodeURIComponent(next)}`);
+      location.assign(`/entrar?next=${encodeURIComponent(next)}`);
       return null;
     }
     const snapshot = bookSnapshot(book);

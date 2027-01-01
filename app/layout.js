@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Script from "next/script";
-import { AccountBar } from "../components/account-bar";
 import { AccountProvider } from "../components/account-session";
+import { SiteNav } from "../components/site-nav";
 import { ApiModeCheckbox } from "../components/api-mode-checkbox";
 import { MarksProvider } from "../components/marks";
 import { SearchForm } from "../components/search-form";
@@ -43,24 +43,16 @@ export default async function RootLayout({ children }) {
         </Script>
         <AccountProvider>
         <MarksProvider>
-        <header className="top">
-          <div>
-            <p className="eyebrow">Red de Lectura Pública de Euskadi</p>
-            <h1><a href="/">Bibliotecas de Vitoria-Gasteiz</a></h1>
-            <nav className="site-nav" aria-label="Secciones">
-              <a href="/search?orden=novedades">Novedades</a>
-            </nav>
-          </div>
-          <div className="top-side">
-            <AccountBar />
-            <ApiModeCheckbox enabled={apiMode} />
-            <p className="source">{apiMode ? "Más lento, pero más preciso y fiable." : "Catálogo local."}</p>
-          </div>
-        </header>
+        <Suspense fallback={<nav className="navbar" aria-label="Secciones" />}>
+          <SiteNav />
+        </Suspense>
         <Suspense fallback={<p className="search">Cargando la búsqueda…</p>}>
           <SearchForm apiMode={apiMode} />
         </Suspense>
         <main>{children}</main>
+        <footer className="site-foot">
+          <ApiModeCheckbox enabled={apiMode} />
+        </footer>
         </MarksProvider>
         </AccountProvider>
       </body>

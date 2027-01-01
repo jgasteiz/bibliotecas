@@ -68,7 +68,7 @@ export function AccountPanel() {
       } else if (mode === "forgot") {
         const { error: resetError } = await client.auth.requestPasswordReset({
           email,
-          redirectTo: `${location.origin}/account`,
+          redirectTo: `${location.origin}/entrar`,
         });
         if (resetError) {
           setError(messageFor(resetError));

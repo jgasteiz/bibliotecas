@@ -29,7 +29,7 @@ export function ShelfPage({ kind }) {
       <h2>{copy.title}</h2>
       {!ready ? <p className="empty">Cargando la lista…</p> : null}
       {ready && !signedIn ? (
-        <p className="empty">Entra para ver esta lista. <a href="/account">Entrar</a></p>
+        <p className="empty">Entra para ver esta lista. <a href="/entrar">Entrar</a></p>
       ) : null}
       {ready && signedIn && error ? <p className="error" role="alert">{error}</p> : null}
       {ready && signedIn && !error && !books.length ? <p className="empty">{copy.empty}</p> : null}

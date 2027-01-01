@@ -1,15 +1,11 @@
-import { Suspense } from "react";
-import { AccountPanel } from "../../components/account-panel";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Cuenta · Bibliotecas",
-  description: "Entra o crea una cuenta para las bibliotecas de Vitoria-Gasteiz.",
-};
-
-export default function AccountPage() {
-  return (
-    <Suspense fallback={<p className="empty">Cargando la cuenta…</p>}>
-      <AccountPanel />
-    </Suspense>
-  );
+export default async function AccountPage({ searchParams }) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "string") query.set(key, value);
+  }
+  const suffix = query.size ? `?${query}` : "";
+  redirect(`/entrar${suffix}`);
 }
