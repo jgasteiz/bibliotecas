@@ -73,6 +73,32 @@ test("a relational row becomes the record shape the pages already render", () =>
   assert.equal(record.copies[1].name, "Vitoria-Diputación Foral de Álava");
 });
 
+test("editions of one ISBN stay separate copies at the same branch", () => {
+  const [library] = copiesFrom([
+    {
+      library: "A0039",
+      libraryName: "Vitoria-Red de Bibliotecas Municipales",
+      branch: "025",
+      branchName: "El Pilar (adultos/as)",
+      section: "KOM",
+      edition: "4ª ed",
+      addedOn: "2009-03-26",
+    },
+    {
+      library: "A0039",
+      libraryName: "Vitoria-Red de Bibliotecas Municipales",
+      branch: "025",
+      branchName: "El Pilar (adultos/as)",
+      section: "KOM",
+      edition: "6ª ed",
+      addedOn: "2011-10-07",
+    },
+  ]);
+  assert.equal(library.branches[0].copies.length, 2);
+  assert.equal(library.branches[0].copies[0].location, "KOM · 4ª ed · 2009-03-26");
+  assert.equal(library.branches[0].copies[1].location, "KOM · 6ª ed · 2011-10-07");
+});
+
 test("a holding uses the stored location name, and a missing name falls back to the code", () => {
   const [named] = copiesFrom([{
     library: "B0121",

@@ -6,13 +6,32 @@ create index if not exists records_title_trgm_idx on public.records using gin (t
 create index if not exists records_search_trgm_idx on public.records using gin (search_text gin_trgm_ops);
 create index if not exists records_isbn_compact_idx on public.records (replace(isbn, '-', '')) where isbn <> '';
 
+-- A blank ISBN is not shared. Hyphenation does not make two ISBNs different.
+-- An ISBN-13 that starts with 978 is the same book as its ISBN-10: drop that
+-- prefix and both check digits, which are not the same digit.
+create or replace function public.catalogue_isbn_key(isbn text, titn text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when btrim(coalesce(isbn, '')) = '' then 'titn:' || coalesce(titn, '')
+    when length(replace(isbn, '-', '')) = 13 and left(replace(isbn, '-', ''), 3) = '978'
+      then substr(replace(isbn, '-', ''), 4, 9)
+    when length(replace(isbn, '-', '')) = 10
+      then left(replace(isbn, '-', ''), 9)
+    else replace(isbn, '-', '')
+  end
+$$;
+
 -- places is a list of library/branch ids, such as A0039/025. The app passes
 -- the 26 Vitoria-Gasteiz locations, or one of them. category is one id from
 -- lib/newest.js, or blank. sort is blank or novedades. A blank term is a
 -- browse, and it needs a category or the newest sort.
 drop function if exists public.search_catalogue(text, text[], integer, integer);
 
-create function public.search_catalogue(
+create or replace function public.search_catalogue(
   term text,
   places text[],
   page integer,
@@ -49,9 +68,22 @@ begin
       from public.records r
       where r.newest_on is not null
         and (selected_category = '' or selected_category = any(r.categories))
+    ),
+    keyed as (
+      select
+        matched.*,
+        public.catalogue_isbn_key(matched.isbn, matched.titn) as isbn_key,
+        max(matched.added_on) over (partition by public.catalogue_isbn_key(matched.isbn, matched.titn)) as group_added
+      from matched
+    ),
+    collapsed as (
+      select distinct on (isbn_key)
+        titn, title, subtitle, series, isbn, year, publisher, group_added as added_on
+      from keyed
+      order by isbn_key, added_on desc nulls last, title, titn
     )
     select jsonb_build_object(
-      'total', (select count(*) from matched),
+      'total', (select count(*) from collapsed),
       'strong', 0,
       'rows', coalesce((
         select jsonb_agg(to_jsonb(page_rows) order by page_rows.added_on desc, page_rows.title)
@@ -68,7 +100,7 @@ begin
             ), array[]::text[]) as authors
           from (
             select titn, title, subtitle, series, isbn, year, publisher, added_on
-            from matched
+            from collapsed
             order by added_on desc, title
             offset (selected_page - 1) * selected_size
             limit selected_size
@@ -92,9 +124,22 @@ begin
       from dated
       join public.records r on r.titn = dated.record_titn
       where selected_category = '' or selected_category = any(r.categories)
+    ),
+    keyed as (
+      select
+        matched.*,
+        public.catalogue_isbn_key(matched.isbn, matched.titn) as isbn_key,
+        max(matched.added_on) over (partition by public.catalogue_isbn_key(matched.isbn, matched.titn)) as group_added
+      from matched
+    ),
+    collapsed as (
+      select distinct on (isbn_key)
+        titn, title, subtitle, series, isbn, year, publisher, group_added as added_on
+      from keyed
+      order by isbn_key, added_on desc nulls last, title, titn
     )
     select jsonb_build_object(
-      'total', (select count(*) from matched),
+      'total', (select count(*) from collapsed),
       'strong', 0,
       'rows', coalesce((
         select jsonb_agg(to_jsonb(page_rows) order by page_rows.added_on desc, page_rows.title)
@@ -111,7 +156,7 @@ begin
             ), array[]::text[]) as authors
           from (
             select titn, title, subtitle, series, isbn, year, publisher, added_on
-            from matched
+            from collapsed
             order by added_on desc, title
             offset (selected_page - 1) * selected_size
             limit selected_size
@@ -157,10 +202,23 @@ begin
           and h.location_id = any(selected_places)
           and (selected_sort <> 'novedades' or h.added_on is not null)
       )
+  ),
+  keyed as (
+    select
+      matched.*,
+      public.catalogue_isbn_key(matched.isbn, matched.titn) as isbn_key,
+      max(matched.added_on) over (partition by public.catalogue_isbn_key(matched.isbn, matched.titn)) as group_added
+    from matched
+  ),
+  collapsed as (
+    select distinct on (isbn_key)
+      titn, title, subtitle, series, isbn, year, publisher, rank, group_added as added_on
+    from keyed
+    order by isbn_key, rank, added_on desc nulls last, title, titn
   )
   select jsonb_build_object(
-    'total', (select count(*) from matched),
-    'strong', (select count(*) from matched where rank < 2),
+    'total', (select count(*) from collapsed),
+    'strong', (select count(*) from collapsed where rank < 2),
     'rows', coalesce((
       select jsonb_agg(to_jsonb(page_rows) order by page_rows.sort_date desc nulls last, page_rows.rank, page_rows.title)
       from (
@@ -176,7 +234,7 @@ begin
           ), array[]::text[]) as authors
         from (
           select titn, title, subtitle, series, isbn, year, publisher, rank, added_on
-          from matched
+          from collapsed
           order by
             case when selected_sort = 'novedades' then added_on end desc nulls last,
             case when selected_sort = 'novedades' then 0 else rank end,
@@ -192,7 +250,15 @@ end;
 $function$;
 
 revoke all on function public.search_catalogue(text, text[], integer, integer, text, text) from public;
+grant execute on function public.catalogue_isbn_key(text, text) to anon, authenticated;
 grant execute on function public.search_catalogue(text, text[], integer, integer, text, text) to anon, authenticated;
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'bibliotecas') then
+    grant execute on function public.catalogue_isbn_key(text, text) to bibliotecas;
+    grant execute on function public.search_catalogue(text, text[], integer, integer, text, text) to bibliotecas;
+  end if;
+end $$;
 
 drop index if exists public.catalogue_records_authors_idx;
 drop index if exists public.catalogue_records_keywords_idx;

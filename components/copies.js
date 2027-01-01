@@ -149,8 +149,8 @@ function LibraryCard({ library }) {
               </tr>
             </thead>
             <tbody>
-              {branch.copies.map((copy) => (
-                <tr key={copy.barcode || `${copy.callNumber}-${copy.status}`}>
+              {branch.copies.map((copy, index) => (
+                <tr key={`${copy.location}-${index}`}>
                   <td data-label="Localización">{copy.location || "—"}</td>
                   <td data-label="Signatura">{copy.callNumber || "—"}</td>
                   <td data-label="Código">{copy.barcode || "—"}</td>
