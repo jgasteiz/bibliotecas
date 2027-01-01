@@ -25,6 +25,11 @@ as $$
   end
 $$;
 
+-- Record pages match every edition by this key. The compact ISBN index
+-- keeps the check digit, so it cannot serve that comparison.
+create index if not exists records_isbn_key_idx
+  on public.records (public.catalogue_isbn_key(isbn, titn));
+
 -- places is a list of library/branch ids, such as A0039/025. The app passes
 -- the 26 Vitoria-Gasteiz locations, or one of them. category is one id from
 -- lib/newest.js, or blank. sort is blank or novedades. A blank term is a
