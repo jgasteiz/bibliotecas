@@ -1,5 +1,5 @@
--- The site and the MCP read these indexes and this function. catalogue_records is the
--- load table; the import is the only thing that writes it.
+-- The site and the MCP read these indexes and this function. The import
+-- writes catalogue_load and drops it, including an older catalogue_records.
 create extension if not exists pg_trgm;
 
 create index if not exists records_title_trgm_idx on public.records using gin (title gin_trgm_ops);

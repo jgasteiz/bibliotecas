@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { assertProduction, PRODUCTION_BRANCH_ARN } from "../scripts/refresh-production.js";
 
@@ -17,4 +18,14 @@ test("the scheduled refresh accepts only the production branch", () => {
     /production branch/,
   );
   assert.throws(() => assertProduction({ ...production, AMPLIFY_DATABASE_HOST: "" }), /AMPLIFY_DATABASE_HOST/);
+});
+
+test("the load rebuild reads the temporary table and the migration removes the old copy", () => {
+  const refresh = readFileSync(new URL("../scripts/refresh-catalogue-relations.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../migrations/20270102210000_drop_catalogue_records.sql", import.meta.url), "utf8");
+  const body = refresh.slice(refresh.indexOf("create or replace function"));
+  assert.equal(migration.includes(body.trim()), true);
+  assert.equal(migration.includes("drop table if exists public.catalogue_records cascade"), true);
+  assert.equal(refresh.includes("catalogue_records"), false);
+  assert.equal(refresh.includes("from public.catalogue_load"), true);
 });

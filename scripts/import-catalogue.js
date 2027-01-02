@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 import { LIBRARY_NAMES } from "../lib/library-names.js";
@@ -5,6 +6,8 @@ import { keepLocalRecord, LOCATIONS } from "../lib/locations.js";
 import { readDump, searchText } from "../lib/marc-dump.js";
 
 const BATCH_SIZE = 200;
+const LOAD_TABLE = "catalogue_load";
+const REFRESH_SQL = readFileSync(new URL("./refresh-catalogue-relations.sql", import.meta.url), "utf8");
 const COLUMNS = ["titn", "title", "authors", "keywords", "genres", "libraries", "locations", "details", "search_text"];
 const ARRAY_COLUMNS = new Set(["authors", "keywords", "genres", "libraries", "locations"]);
 
@@ -34,7 +37,7 @@ async function insertBatch(client, rows) {
     return `(${values.join(", ")})`;
   });
   await client.query(
-    `insert into public.catalogue_records_staging (${COLUMNS.join(", ")})
+    `insert into public.${LOAD_TABLE} (${COLUMNS.join(", ")})
      values ${tuples.join(", ")}
      on conflict (titn) do update set
        title = excluded.title,
@@ -43,7 +46,8 @@ async function insertBatch(client, rows) {
        genres = excluded.genres,
        libraries = excluded.libraries,
        locations = excluded.locations,
-       details = excluded.details`,
+       details = excluded.details,
+       search_text = excluded.search_text`,
     params,
   );
 }
@@ -107,6 +111,29 @@ export async function seedLocations(client) {
   );
 }
 
+async function loadTableReady(client) {
+  const found = await client.query("select to_regclass('public.catalogue_load') as name");
+  if (!found.rows[0].name) {
+    throw new Error("catalogue_load is missing. The import removes it when it finishes. Run make import.");
+  }
+}
+
+async function rebuildFromLoad(client) {
+  await loadTableReady(client);
+  await client.query(REFRESH_SQL);
+  await client.query("drop table if exists public.catalogue_records cascade");
+  await client.query("begin");
+  try {
+    await seedLocations(client);
+    await client.query("select public.refresh_catalogue_relations()");
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  }
+  await client.query("drop table if exists public.catalogue_load");
+}
+
 export async function refreshCatalogueRelations(connectionString) {
   if (!connectionString) throw new Error("DATABASE_URL is not set");
   const client = new pg.Client({ connectionString, application_name: "catalogue-refresh" });
@@ -114,15 +141,7 @@ export async function refreshCatalogueRelations(connectionString) {
   try {
     await client.query("set statement_timeout = 0");
     await allowVolumeTitns(client);
-    await client.query("begin");
-    try {
-      await seedLocations(client);
-      await client.query("select public.refresh_catalogue_relations()");
-      await client.query("commit");
-    } catch (error) {
-      await client.query("rollback");
-      throw error;
-    }
+    await rebuildFromLoad(client);
   } finally {
     await client.end();
   }
@@ -152,13 +171,20 @@ export async function importCatalogue(dumpPath, connectionString, openClient) {
   };
   try {
     await allowVolumeTitns(client);
-    await client.query("drop table if exists public.catalogue_records_staging");
+    await client.query("drop table if exists public.catalogue_load");
     await client.query(`
-      create unlogged table public.catalogue_records_staging (
-        like public.catalogue_records including defaults including constraints
+      create unlogged table public.catalogue_load (
+        titn text primary key check (titn ~ '^[0-9]{1,12}(-[0-9]{1,3})?$'),
+        title text not null default '',
+        authors text[] not null default '{}',
+        keywords text[] not null default '{}',
+        genres text[] not null default '{}',
+        libraries text[] not null default '{}',
+        locations text[] not null default '{}',
+        details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object'),
+        search_text text not null default ''
       )
     `);
-    await client.query("alter table public.catalogue_records_staging add primary key (titn)");
 
     let parsed = 0;
     let skipped = 0;
@@ -188,49 +214,23 @@ export async function importCatalogue(dumpPath, connectionString, openClient) {
       parsed += batch.length;
     }
     if (!parsed) {
-      throw new Error(`no holdings in the ${LOCATIONS.length} Vitoria-Gasteiz locations; catalogue_records was left unchanged`);
+      await client.query("drop table if exists public.catalogue_load");
+      throw new Error(`no holdings in the ${LOCATIONS.length} Vitoria-Gasteiz locations; the catalogue was left unchanged`);
     }
     if (skipped) console.error(`skipped ${skipped} records outside the ${LOCATIONS.length} Vitoria-Gasteiz locations`);
     if (volumes) console.error(`stored ${volumes} volumes from multi-volume sets`);
 
     await refreshSession();
-    const staged = await client.query("select count(*)::int as n from public.catalogue_records_staging");
+    const staged = await client.query("select count(*)::int as n from public.catalogue_load");
     const stagedCount = staged.rows[0].n;
     if (stagedCount !== parsed) console.error(`collapsed ${parsed - stagedCount} repeated titn values`);
 
-    // Commit the load and drop the staging copy before rebuilding relations.
-    // Holding both copies plus the old relations exceeds the 1 GB branch limit.
-    await client.query("begin");
-    try {
-      await client.query("truncate public.catalogue_records");
-      const inserted = await client.query(`
-        insert into public.catalogue_records (${COLUMNS.join(", ")})
-        select ${COLUMNS.join(", ")}
-        from public.catalogue_records_staging
-      `);
-      if (inserted.rowCount != null && inserted.rowCount !== stagedCount) {
-        throw new Error(`replace wrote ${inserted.rowCount} rows after staging ${stagedCount}`);
-      }
-      await client.query("commit");
-    } catch (error) {
-      await client.query("rollback");
-      throw error;
-    }
+    // Drop the old load table before rebuilding. Keeping it beside the
+    // relations, with its search indexes, is what filled the branch.
     await refreshSession();
-    await client.query("drop table if exists public.catalogue_records_staging");
-    await client.query("truncate public.records, public.authors cascade");
-    await client.query("begin");
-    try {
-      await seedLocations(client);
-      await client.query("select public.refresh_catalogue_relations()");
-      await client.query("commit");
-    } catch (error) {
-      await client.query("rollback");
-      throw error;
-    }
+    await rebuildFromLoad(client);
     return stagedCount;
   } finally {
-    await client.query("drop table if exists public.catalogue_records_staging").catch(() => {});
     await client.end();
   }
 }
@@ -260,8 +260,6 @@ async function main() {
   } catch (error) {
     if (error.code === "ECONNREFUSED") {
       console.error("Could not connect to Postgres on 127.0.0.1:5432. Start it, then run: make db");
-    } else if (/catalogue_records/.test(error.message) && /does not exist/.test(error.message)) {
-      console.error("catalogue_records is missing. Create it with: make db");
     } else {
       console.error(error.message);
     }
