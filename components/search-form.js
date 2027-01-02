@@ -1,6 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { placeById, PLACES } from "../lib/locations.js";
 import { CATEGORY_RULES, categoryById, sortById } from "../lib/newest.js";
 
@@ -15,6 +16,20 @@ function clearEmpty(event) {
       field.disabled = true;
     }
   }
+}
+
+function isAccountPath(pathname) {
+  return pathname === "/account" || pathname.startsWith("/account/");
+}
+
+export function CatalogueSearch({ apiMode = false }) {
+  const pathname = usePathname();
+  if (isAccountPath(pathname)) return null;
+  return (
+    <Suspense fallback={<p className="search">Cargando la búsqueda…</p>}>
+      <SearchForm apiMode={apiMode} />
+    </Suspense>
+  );
 }
 
 export function SearchForm({ apiMode = false }) {

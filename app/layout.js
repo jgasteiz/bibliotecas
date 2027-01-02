@@ -4,7 +4,7 @@ import { AccountProvider } from "../components/account-session";
 import { SiteNav } from "../components/site-nav";
 import { ApiModeCheckbox } from "../components/api-mode-checkbox";
 import { MarksProvider } from "../components/marks";
-import { SearchForm } from "../components/search-form";
+import { CatalogueSearch } from "../components/search-form";
 import { apiModeEnabled } from "../lib/api-mode.js";
 import "./globals.css";
 
@@ -46,9 +46,7 @@ export default async function RootLayout({ children }) {
         <Suspense fallback={<nav className="navbar" aria-label="Secciones" />}>
           <SiteNav />
         </Suspense>
-        <Suspense fallback={<p className="search">Cargando la búsqueda…</p>}>
-          <SearchForm apiMode={apiMode} />
-        </Suspense>
+        <CatalogueSearch apiMode={apiMode} />
         <main>{children}</main>
         <footer className="site-foot">
           <ApiModeCheckbox enabled={apiMode} />
