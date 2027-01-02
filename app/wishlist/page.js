@@ -1,10 +1,10 @@
-import { ShelfPage } from "../../components/shelf";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Lista de deseos · Bibliotecas",
-  description: "Libros marcados para pedir prestados en las bibliotecas de Vitoria-Gasteiz.",
-};
-
-export default function WishlistPage() {
-  return <ShelfPage kind="wishlist" />;
+export default async function WishlistRedirect({ searchParams }) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "string") query.set(key, value);
+  }
+  redirect(`/account/wishlist${query.size ? `?${query}` : ""}`);
 }

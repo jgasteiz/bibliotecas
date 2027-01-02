@@ -1,10 +1,10 @@
-import { ShelfPage } from "../../components/shelf";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Leídos · Bibliotecas",
-  description: "Libros marcados como leídos o prestados en las bibliotecas de Vitoria-Gasteiz.",
-};
-
-export default function ReadPage() {
-  return <ShelfPage kind="read" />;
+export default async function ReadRedirect({ searchParams }) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "string") query.set(key, value);
+  }
+  redirect(`/account/read${query.size ? `?${query}` : ""}`);
 }

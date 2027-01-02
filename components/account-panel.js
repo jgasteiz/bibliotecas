@@ -122,8 +122,7 @@ export function AccountPanel() {
         <p>{user.name}</p>
         <p className="meta">{user.email}</p>
         <p className="account-switch">
-          <a className="ghost" href="/wishlist">Lista de deseos</a>
-          <a className="ghost" href="/read">Leídos</a>
+          <a className="ghost" href="/account/wishlist">Mi biblioteca</a>
           <button className="ghost" type="button" onClick={signOut}>Salir</button>
         </p>
       </section>

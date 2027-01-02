@@ -29,8 +29,7 @@ export function SiteNav() {
           <a href="/novedades" aria-current={novedades ? "page" : undefined}>Novedades</a>
           {!ready ? null : user ? (
             <>
-              <a href="/wishlist" aria-current={pathname === "/wishlist" ? "page" : undefined}>Deseos</a>
-              <a href="/read" aria-current={pathname === "/read" ? "page" : undefined}>Leídos</a>
+              <a href="/account/wishlist" aria-current={pathname === "/account/wishlist" || pathname === "/account/read" ? "page" : undefined}>Mi biblioteca</a>
               <button type="button" onClick={signOut}>Salir</button>
             </>
           ) : (

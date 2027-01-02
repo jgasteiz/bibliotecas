@@ -8,16 +8,19 @@ import { recordHref } from "../lib/routes";
 
 const COPY = {
   wishlist: {
-    title: "Lista de deseos",
     empty: "Todavía no hay libros para pedir prestado. Márcalos desde una búsqueda.",
     count: (n) => `${n} libro${n === 1 ? "" : "s"} para pedir prestado.`,
   },
   read: {
-    title: "Leídos",
     empty: "Todavía no hay libros leídos o prestados. Márcalos cuando los hayas leído.",
     count: (n) => `${n} libro${n === 1 ? "" : "s"} leído${n === 1 ? "" : "s"} o prestado${n === 1 ? "" : "s"}.`,
   },
 };
+
+const TABS = [
+  { kind: "wishlist", href: "/account/wishlist", label: "Lista de deseos" },
+  { kind: "read", href: "/account/read", label: "Leídos" },
+];
 
 export function ShelfPage({ kind }) {
   const copy = COPY[kind];
@@ -26,7 +29,18 @@ export function ShelfPage({ kind }) {
 
   return (
     <section className="shelf">
-      <h2>{copy.title}</h2>
+      <h2>Mi biblioteca</h2>
+      <nav className="shelf-tabs" aria-label="Listas">
+        {TABS.map((tab) => (
+          <a
+            key={tab.kind}
+            href={tab.href}
+            aria-current={tab.kind === kind ? "page" : undefined}
+          >
+            {tab.label}
+          </a>
+        ))}
+      </nav>
       {!ready ? <p className="empty">Cargando la lista…</p> : null}
       {ready && !signedIn ? (
         <p className="empty">Entra para ver esta lista. <a href="/entrar">Entrar</a></p>
