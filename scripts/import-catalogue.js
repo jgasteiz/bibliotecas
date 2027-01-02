@@ -111,6 +111,22 @@ export async function seedLocations(client) {
   );
 }
 
+async function withoutSearchIndexes(getClient, work) {
+  const drop = await getClient();
+  await drop.query("drop index if exists public.records_search_trgm_idx");
+  await drop.query("drop index if exists public.records_title_trgm_idx");
+  try {
+    return await work();
+  } finally {
+    const current = await getClient();
+    const load = await current.query("select to_regclass('public.catalogue_load') as name");
+    if (!load.rows[0].name) {
+      await current.query("create index if not exists records_title_trgm_idx on public.records using gin (title gin_trgm_ops)");
+      await current.query("create index if not exists records_search_trgm_idx on public.records using gin (search_text gin_trgm_ops)");
+    }
+  }
+}
+
 async function loadTableReady(client) {
   const found = await client.query("select to_regclass('public.catalogue_load') as name");
   if (!found.rows[0].name) {
@@ -171,6 +187,8 @@ export async function importCatalogue(dumpPath, connectionString, openClient) {
   };
   try {
     await allowVolumeTitns(client);
+    await client.query("drop table if exists public.catalogue_records_staging");
+    return await withoutSearchIndexes(async () => client, async () => {
     await client.query("drop table if exists public.catalogue_load");
     await client.query(`
       create unlogged table public.catalogue_load (
@@ -230,6 +248,7 @@ export async function importCatalogue(dumpPath, connectionString, openClient) {
     await refreshSession();
     await rebuildFromLoad(client);
     return stagedCount;
+    });
   } finally {
     await client.end();
   }
