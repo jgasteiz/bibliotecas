@@ -555,6 +555,123 @@ code {
   font: 0.82rem/1.3 ui-sans-serif, system-ui, sans-serif;
 }
 
+.libraries {
+  display: grid;
+  gap: 22px;
+}
+
+.libraries h2 {
+  font-size: 1.8rem;
+  letter-spacing: -0.03em;
+}
+
+.library-group {
+  display: grid;
+  gap: 10px;
+}
+
+.library-group h3 {
+  color: var(--muted);
+  font: 700 0.78rem/1.2 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.library-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.library-card h4 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.library-notice {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8efe4;
+  color: var(--loan);
+}
+
+.library-facts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.library-facts div { display: grid; gap: 2px; }
+
+.library-facts dt {
+  color: var(--muted);
+  font: 700 0.72rem/1.2 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.library-facts dd { margin: 0; }
+
+.library-facts a {
+  color: var(--pine-dark);
+  font-weight: 700;
+}
+
+.library-address {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.library-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.library-sections a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #e7f4ef;
+  text-decoration: none;
+  font: 700 0.88rem/1 ui-sans-serif, system-ui, sans-serif;
+}
+
+.library-sections a:hover {
+  border-color: var(--pine);
+  background: var(--card);
+}
+
+.library-hours,
+.library-phones {
+  display: grid;
+  gap: 6px;
+}
+
+.library-hours details { margin-top: 2px; }
+
+.library-hours summary {
+  width: fit-content;
+  color: var(--pine-dark);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .shelf {
   display: grid;
   gap: 18px;

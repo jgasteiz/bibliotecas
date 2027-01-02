@@ -18,13 +18,15 @@ function clearEmpty(event) {
   }
 }
 
-function isAccountPath(pathname) {
-  return pathname === "/account" || pathname.startsWith("/account/");
+function hidesSearch(pathname) {
+  return pathname === "/account"
+    || pathname.startsWith("/account/")
+    || pathname === "/bibliotecas";
 }
 
 export function CatalogueSearch({ apiMode = false }) {
   const pathname = usePathname();
-  if (isAccountPath(pathname)) return null;
+  if (hidesSearch(pathname)) return null;
   return (
     <Suspense fallback={<p className="search">Cargando la búsqueda…</p>}>
       <SearchForm apiMode={apiMode} />

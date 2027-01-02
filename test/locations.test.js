@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { LIBRARY_DIRECTORY, mapsSearchHref, sectionLabel } from "../lib/library-directory.js";
 import { BRANCH_NAMES } from "../lib/library-names.js";
 import {
   holdingMatches,
@@ -21,6 +22,37 @@ test("the selector is Vitoria-Gasteiz plus the 26 lending locations", () => {
     ["110", "111"],
   );
   assert.equal(new Set(LOCATIONS.map((item) => item.id)).size, 26);
+});
+
+test("the directory lists each building once, with the Diputación first", () => {
+  assert.deepEqual(LIBRARY_DIRECTORY.map((group) => group.id), ["diputacion", "municipal"]);
+  assert.deepEqual(LIBRARY_DIRECTORY[0].libraries.map((library) => library.name), [
+    "Casa de Cultura Ignacio Aldecoa",
+  ]);
+  const municipal = LIBRARY_DIRECTORY[1].libraries.map((library) => library.name);
+  assert.deepEqual(municipal, [...municipal].sort((left, right) => left.localeCompare(right, "es")));
+  assert.equal(municipal.includes("El Pilar (adultos/as)"), false);
+  assert.equal(municipal.includes("El Pilar (infantil y juvenil)"), false);
+  assert.equal(municipal.includes("El Pilar"), true);
+  for (const library of LIBRARY_DIRECTORY.flatMap((group) => group.libraries)) {
+    assert.equal(Boolean(library.address), true);
+    assert.equal(library.phones.length > 0, true);
+    assert.equal(library.website.startsWith("https://"), true);
+  }
+  const aldecoa = LIBRARY_DIRECTORY[0].libraries[0];
+  assert.equal(aldecoa.website, "https://kulturaetxea.araba.eus/es/");
+  assert.deepEqual(aldecoa.places, ["A0040/110", "A0040/111"]);
+  assert.equal(sectionLabel("Casa de Cultura Ignacio Aldecoa - Adultos", 2), "Adultos");
+  assert.equal(sectionLabel("Casa de Cultura Ignacio Aldecoa - Infantil", 2), "Infantil");
+  assert.equal(sectionLabel("Abetxuko", 1), "Fondos");
+  assert.equal(
+    mapsSearchHref(aldecoa),
+    "https://www.google.com/maps/search/?api=1&query=Casa%20de%20Cultura%20Ignacio%20Aldecoa%2C%20Paseo%20de%20la%20Florida%2C%209.%2001005%20Vitoria-Gasteiz",
+  );
+  const listed = LIBRARY_DIRECTORY.flatMap((group) => group.libraries.flatMap((library) => library.places));
+  const publicRooms = LOCATIONS.filter((place) => place.label !== "Depósito").map((place) => place.id);
+  assert.deepEqual([...listed].sort(), [...publicRooms].sort());
+  assert.equal(new Set(listed).size, listed.length);
 });
 
 test("each location label matches the record page name", () => {

@@ -27,6 +27,7 @@ export function SiteNav() {
         <h1 className="brand"><a href="/">Bibliotecas de Vitoria-Gasteiz</a></h1>
         <div className="navbar-links">
           <a href="/novedades" aria-current={novedades ? "page" : undefined}>Novedades</a>
+          <a href="/bibliotecas" aria-current={pathname === "/bibliotecas" ? "page" : undefined}>Bibliotecas</a>
           {!ready ? null : user ? (
             <>
               <a href="/account/wishlist" aria-current={pathname === "/account/wishlist" || pathname === "/account/read" ? "page" : undefined}>Mi biblioteca</a>
